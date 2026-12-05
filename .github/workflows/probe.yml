@@ -19,11 +19,15 @@ jobs:
               errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
               pg.route('https://site.api.espn.com/**',espn)
               pg.goto('https://kfarris85.github.io/streak-board/?v=live1'); pg.wait_for_timeout(20000)
-              print('LIVEGAMES', pg.evaluate("S.slate.filter(g=>g.state==='in').map(g=>g.lg).join(',')"))
-              pg.click('#lgChips [data-lg="cbb"]'); pg.wait_for_timeout(8000)
-              for x in pg.query_selector_all('.br'):
-                  t=x.query_selector('.lvt')
-                  if t: print('ROW', x.query_selector('.pl b').inner_text(), '|', x.query_selector('.pk').inner_text().replace('\n',' '), '|', t.inner_text().replace('\n',' '))
+              pg.click('#lgChips [data-lg="cbb"]'); pg.wait_for_timeout(6000)
+              print('CHECK', pg.evaluate('''async()=>{ const out=[];
+                for(const lg of ['cbb','cfb','nba','nfl']){ const B=BX[lg]&&BX[lg].box; if(!B){out.push(lg+' no cache');continue;}
+                  const gid=Object.keys(B.games).sort((a,b)=>B.games[a].d.localeCompare(B.games[b].d)).slice(-3)[0];
+                  const js=await getJSON(ESPN+LGS[lg].path+'/summary?event='+gid); const live=parseLiveBox(lg,js);
+                  let n=0,bad=0; for(const t of Object.values(B.games[gid].t)) for(const r of t.p){ const l=live[r[0]]; if(!l) continue; n++;
+                    for(let i=2;i<r.length;i++) if(Math.abs((+r[i]||0)-(+l[i]||0))>0.01){bad++;break;} }
+                  out.push(lg+' game '+gid+': '+n+' players compared, '+bad+' mismatched'); }
+                return out.join(' / '); }'''))
               print('ERRS',errs)
           PY
           python t.py
