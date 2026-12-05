@@ -26,7 +26,8 @@ MARKETS = [
     (r"anytime|touchdown|\btd\b", "atd"),
 ]
 SKIP = re.compile(r"protected|series|season|finals|first round|playoff|quarter|half|1st|2nd|3rd|4th|leader|mvp|most|combo|parlay|futures", re.I)
-GUESS = ["KXNBAPTS", "KXNBAREB", "KXNBAAST", "KXNBA3PT", "KXNBAPRA", "KXNFLPASSYDS", "KXNFLRUSHYDS", "KXNFLRECYDS", "KXNFLREC", "KXNFLANYTD"]
+PER_GAME = re.compile(r"^KX(NBA(PTS|REB|AST|3PT|PRA|PR|PA|RA)|NFL(PASSYDS|PASSTDS|CMP|COMP|RSHYDS|RUSHYDS|RECYDS|REC|RRYDS|TD|ANYTD))$")
+GUESS = ["KXNBAPTS", "KXNBAREB", "KXNBAAST", "KXNBA3PT", "KXNBAPRA", "KXNFLPASSYDS", "KXNFLPASSTDS", "KXNFLRSHYDS", "KXNFLRECYDS", "KXNFLREC", "KXNFLRRYDS", "KXNFLTD"]
 
 def log(*a): print(*a, flush=True)
 def get(path):
@@ -78,7 +79,8 @@ def series_list():
         for s in js.get("series") or []:
             tk, title = s.get("ticker") or "", s.get("title") or ""
             lg = "nba" if tk.upper().startswith("KXNBA") else "nfl" if tk.upper().startswith("KXNFL") else None
-            if not lg or SKIP.search(title) or not re.search(r"player|points|rebounds|assists|yards|receptions|touchdown|three|3-point", title, re.I): continue
+            # single-game player props only: no season/career/ladder/escalator/first-TD/team/fantasy series
+            if not lg or not PER_GAME.match(tk.upper()) or SKIP.search(title): continue
             k = market_key(title)
             if k: found.append((tk, lg, k, title))
     except Exception as e:
@@ -87,7 +89,7 @@ def series_list():
         for tk in GUESS:
             lg = "nba" if "NBA" in tk else "nfl"
             found.append((tk, lg, market_key({"PTS": "points", "REB": "rebounds", "AST": "assists", "3PT": "three", "PRA": "points rebounds assists",
-                         "PASSYDS": "pass yds", "RUSHYDS": "rush yds", "RECYDS": "rec yds", "REC": "receptions", "ANYTD": "anytime"}[tk[5:]]), tk))
+                         "PASSYDS": "pass yds", "PASSTDS": "pass td", "RSHYDS": "rush yds", "RECYDS": "rec yds", "REC": "receptions", "RRYDS": "rush and rec yds", "TD": "anytime"}[tk[5:]]), tk))
     return found
 
 def markets(series):
@@ -128,6 +130,8 @@ def main():
         rec["rungs"].sort(key=lambda r: r["line"])
         live = [r for r in rec["rungs"] if r["p"] is not None]
         main = min(live, key=lambda r: abs(r["p"] - 0.5)) if live else rec["rungs"][0]
+        if rec["mk"] == "atd":  # anytime TD = the "1+" rung
+            main = next((r for r in rec["rungs"] if r["line"] == 0.5), main)
         rec["line"], rec["over"], rec["under"] = main["line"], main["over"], main["under"]
     if not props and os.path.exists(OUT):
         log("no Kalshi props found this run; keeping the old file's lines but marking it stale")
