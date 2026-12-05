@@ -589,7 +589,7 @@ function filtered(){
 const sideTxt=p=>(p.side==='over'?'o':'u')+p.line;
 const oddsCell=p=>p.price!=null?`<b>${amTxt(p.price)}</b><small>${esc(p.book)} · fair ${amTxt(p.fair)}</small>`:`<b style="color:var(--muted)">${amTxt(p.fair)}</b><small>fair odds</small>`;
 /* ---------------- live prop tracker ---------------- */
-// While a game is on, rows show his live number vs the line, from ESPN's box score (polled every 75s).
+// While a game is on, rows show his live number vs the line, from ESPN's box score (polled every 90s).
 S.live={}; S.liveTry={};
 function parseLiveBox(lg,js){
   const rows={};
@@ -613,10 +613,10 @@ function parseLiveBox(lg,js){
 let livePolling=false;
 async function pollLive(){
   if(livePolling||document.hidden||location.hash==='#slate'||location.hash==='#record') return;
-  // only games for the rows on screen: up to 10 games per pass keeps it light on cell data
+  // only games for the rows on screen: up to 8 games per pass (ESPN box scores are ~100 KB each over the wire)
   const want=new Map();
   for(const p of filtered().slice(0,S.shown*3)){ const g=p.game, k=p.lg+g.id, c=S.live[k];
-    if(g.state==='in'||(g.state==='post'&&!(c&&c.final))) want.set(k,{lg:p.lg,g}); if(want.size>=10) break; }
+    if(g.state==='in'||(g.state==='post'&&!(c&&c.final))) want.set(k,{lg:p.lg,g}); if(want.size>=8) break; }
   if(!want.size) return;
   livePolling=true;
   try{
@@ -628,7 +628,7 @@ async function pollLive(){
   } finally { livePolling=false; }
   renderBoard();
 }
-setInterval(pollLive,75e3);
+setInterval(pollLive,90e3);
 function liveOf(p){
   const c=S.live[p.lg+p.game.id]; if(!c||p.game.state==='pre') return null;
   const row=c.rows[p.pid]; const v=row?p.m.f(row):0; const fin=p.game.state==='post';
