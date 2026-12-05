@@ -86,7 +86,7 @@ def series_list():
             if not lg or not PER_GAME.match(tk.upper()) or SKIP.search(title): continue
             k = market_key(title)
             if k: found.append((tk, lg, k, title))
-        log("college series on Kalshi (not single-game player props):", " ".join(sorted(college_seen)[:60]) or "none")
+        log("college series on Kalshi (not single-game player props):", " ".join(t for t in sorted(college_seen) if re.search(r"YDS|PTS|REB|AST|TD|REC|3PT|PASS|RUSH|PLAYER|PROP", t[6:])) or "none")
     except Exception as e:
         log("series lookup failed:", e)
     if not found:
