@@ -5,10 +5,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for u in "dates=$(TZ=America/Chicago date +%Y%m%d)-$(TZ=America/Chicago date -d tomorrow +%Y%m%d)&groups=50&limit=500" "dates=$(TZ=America/Chicago date +%Y%m%d)&groups=50&limit=500"; do
-            curl -s -o s.json -w "%{http_code} %{size_download}\n" "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard?$u"
-            python3 -c "import json;j=json.load(open('s.json'));e=j.get('events',[]);print(len(e),'events',[x['status']['type']['state'] for x in e][:5])" || head -c 300 s.json
-          done
-          curl -s -o c.json -w "%{http_code} %{size_download}\n" https://kfarris85.github.io/dashboard/data/cbb_box_cache.json
-          python3 -c "import json;print(len(json.load(open('c.json'))['games']),'cached games')"
-          curl -sI https://kfarris85.github.io/dashboard/data/cbb_box_cache.json | grep -i "access-control\|content-length\|content-type"
+          pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null 2>&1
+          cat > t.py <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              b=p.chromium.launch(); pg=b.new_page(viewport={'width':400,'height':900},service_workers='block')
+              pg.goto('https://kfarris85.github.io/streak-board/?v=probe'); pg.wait_for_timeout(15000)
+              print('CHIPS', pg.inner_text('#lgChips').replace('\n',' '))
+              print('CNT', pg.inner_text('#cnt'))
+              b2=pg.query_selector('#lgChips [data-lg="cbb"]')
+              if b2:
+                  b2.click(); pg.wait_for_timeout(500)
+                  for r in pg.query_selector_all('.br')[:3]: print('ROW', r.inner_text().replace('\n',' | ')[:150])
+          PY
+          python t.py

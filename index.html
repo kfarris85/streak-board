@@ -372,8 +372,11 @@ function parseEvent(lg,e){
 }
 async function loadSlate(){
   const now=new Date(), t0=ymd(now), t1=ymd(new Date(now.getTime()+86400000));
-  const jobs=Object.keys(LGS).map(lg=>soft(getJSON(espnUrl(lg,LGS[lg].wk?null:t0+'-'+t1))).then(j=>((j&&j.events)||[]).map(e=>parseEvent(lg,e)).filter(Boolean)));
-  return (await Promise.all(jobs)).flat().filter(g=>!(g.state==='pre'&&g.date<now-4*3600e3)).sort((a,b)=>a.date-b.date);
+  // ESPN refuses a date range combined with the all-D-I filter, so CBB asks one day at a time
+  const urls=lg=>LGS[lg].wk?[espnUrl(lg,null)]:lg==='cbb'?[espnUrl(lg,t0),espnUrl(lg,t1)]:[espnUrl(lg,t0+'-'+t1)];
+  const jobs=Object.keys(LGS).flatMap(lg=>urls(lg).map(u=>soft(getJSON(u)).then(j=>((j&&j.events)||[]).map(e=>parseEvent(lg,e)).filter(Boolean))));
+  const seen=new Set();
+  return (await Promise.all(jobs)).flat().filter(g=>!seen.has(g.lg+g.id)&&seen.add(g.lg+g.id)).filter(g=>!(g.state==='pre'&&g.date<now-4*3600e3)).sort((a,b)=>a.date-b.date);
 }
 // If ESPN can't be reached, rebuild NBA/NFL games from the dashboard's line history.
 function slateFromLines(lines,inj){
