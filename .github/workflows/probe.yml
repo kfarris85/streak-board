@@ -7,19 +7,25 @@ jobs:
       - run: |
           pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null 2>&1
           cat > t.py <<'PY'
+          import urllib.request
           from playwright.sync_api import sync_playwright
+          def espn(route):
+              u=route.request.url
+              try:
+                  body=urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30).read(); st=200
+              except Exception as e:
+                  body=str(e).encode(); st=getattr(e,'code',500)
+              print('ESPN',st,u.split('sports/')[1][:90])
+              route.fulfill(status=st,body=body,headers={'access-control-allow-origin':'*','content-type':'application/json'})
           with sync_playwright() as p:
               b=p.chromium.launch(); pg=b.new_page(viewport={'width':400,'height':900},service_workers='block')
-              msgs=[]; pg.on('console',lambda m:msgs.append(m.text[:160]))
-              pg.goto('https://kfarris85.github.io/streak-board/?v=probe2'); pg.wait_for_timeout(15000)
-              src=pg.content(); print('VERSION new-fetch:', 'one day at a time' in src, 'college:', 'cfb_box_cache' in src)
-              print('SLATE', pg.evaluate("JSON.stringify(Object.entries(S.slate.reduce((a,g)=>(a[g.lg]=(a[g.lg]||0)+1,a),{})))") if False else '')
-              for m in msgs[:10]: print('CONSOLE', m)
+              pg.route('https://site.api.espn.com/**',espn)
+              pg.goto('https://kfarris85.github.io/streak-board/?v=probe3'); pg.wait_for_timeout(20000)
               print('CHIPS', pg.inner_text('#lgChips').replace('\n',' '))
               print('CNT', pg.inner_text('#cnt'))
               b2=pg.query_selector('#lgChips [data-lg="cbb"]')
               if b2:
                   b2.click(); pg.wait_for_timeout(500)
-                  for r in pg.query_selector_all('.br')[:3]: print('ROW', r.inner_text().replace('\n',' | ')[:150])
+                  for r in pg.query_selector_all('.br')[:3]: print('ROW', r.inner_text().replace('\n',' | ')[:160])
           PY
           python t.py
