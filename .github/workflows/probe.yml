@@ -1,0 +1,14 @@
+name: Probe (temporary)
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in "dates=$(TZ=America/Chicago date +%Y%m%d)-$(TZ=America/Chicago date -d tomorrow +%Y%m%d)&groups=50&limit=500" "dates=$(TZ=America/Chicago date +%Y%m%d)&groups=50&limit=500"; do
+            curl -s -o s.json -w "%{http_code} %{size_download}\n" "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard?$u"
+            python3 -c "import json;j=json.load(open('s.json'));e=j.get('events',[]);print(len(e),'events',[x['status']['type']['state'] for x in e][:5])" || head -c 300 s.json
+          done
+          curl -s -o c.json -w "%{http_code} %{size_download}\n" https://kfarris85.github.io/dashboard/data/cbb_box_cache.json
+          python3 -c "import json;print(len(json.load(open('c.json'))['games']),'cached games')"
+          curl -sI https://kfarris85.github.io/dashboard/data/cbb_box_cache.json | grep -i "access-control\|content-length\|content-type"
