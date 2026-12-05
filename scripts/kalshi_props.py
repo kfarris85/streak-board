@@ -1,0 +1,141 @@
+"""Pull NBA and NFL player-prop lines from Kalshi's public market data (no account or key needed)
+and write data/kalshi.json for the Streak Board.
+
+    python3 -I scripts/kalshi_props.py <repo_root>
+
+Kalshi lists player props as a ladder of yes/no contracts per player ("Jayson Tatum: 25+").
+"25+" is the same bet as Over 24.5. For each player and stat we keep every rung with its prices, and
+mark as the main line the rung whose yes price is closest to 50 cents (where a book would hang it).
+Prices are turned into American odds after Kalshi's trading fee (about 7% x p x (1-p) per contract),
+so they compare honestly with sportsbook odds. Never blanks an existing file on a failed run.
+"""
+import sys, os, re, json, time, math, unicodedata, urllib.request, datetime as dt
+
+ROOT = sys.argv[1] if len(sys.argv) > 1 else "."
+OUT = os.path.join(ROOT, "data", "kalshi.json")
+HOSTS = ["https://api.elections.kalshi.com/trade-api/v2", "https://external-api.kalshi.com/trade-api/v2"]
+NOW = dt.datetime.now(dt.timezone.utc)
+
+# series title -> (league, our market key). Order matters: combos before singles.
+MARKETS = [
+    (r"points?\W*\+?\W*rebounds?\W*\+?\W*assists?|\bpra\b", "pra"), (r"points?\W*\+?\W*rebounds?", "pr"),
+    (r"points?\W*\+?\W*assists?", "pa"), (r"rebounds?\W*\+?\W*assists?", "ra"),
+    (r"three|3[\s-]*p", "tpm"), (r"rebounds?", "reb"), (r"assists?", "ast"), (r"points?", "pts"),
+    (r"rush\w*\W*(\+|and|&)\W*rec\w*\W*y", "rr_yds"), (r"pass\w*\W*(td|touchdown)", "pass_td"), (r"pass\w*\W*y", "pass_yds"),
+    (r"complet", "cmp"), (r"rush\w*\W*y", "rush_yds"), (r"rec\w*\W*y", "rec_yds"), (r"receptions?|catches", "rec"),
+    (r"anytime|touchdown|\btd\b", "atd"),
+]
+SKIP = re.compile(r"protected|series|season|finals|first round|playoff|quarter|half|1st|2nd|3rd|4th|leader|mvp|most|combo|parlay|futures", re.I)
+GUESS = ["KXNBAPTS", "KXNBAREB", "KXNBAAST", "KXNBA3PT", "KXNBAPRA", "KXNFLPASSYDS", "KXNFLRUSHYDS", "KXNFLRECYDS", "KXNFLREC", "KXNFLANYTD"]
+
+def log(*a): print(*a, flush=True)
+def get(path):
+    last = None
+    for host in HOSTS:
+        for i in range(3):
+            try:
+                req = urllib.request.Request(host + path, headers={"User-Agent": "kfarris85-streak-board", "Accept": "application/json"})
+                return json.loads(urllib.request.urlopen(req, timeout=25).read())
+            except urllib.error.HTTPError as e:
+                last = e
+                if e.code in (400, 401, 403, 404): break
+                time.sleep(2 + 3 * i)
+            except Exception as e:
+                last = e; time.sleep(2 + 3 * i)
+    raise last
+
+def norm(s):
+    s = unicodedata.normalize("NFD", str(s or "")).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"\b(jr|sr|ii|iii|iv)\b\.?", "", s)
+    return re.sub(r"[^a-z]", "", s)
+
+def dollars(m, key):
+    v = m.get(key + "_dollars")
+    if v is not None:
+        try: return float(v)
+        except Exception: return None
+    v = m.get(key)  # older field in cents
+    return v / 100.0 if isinstance(v, (int, float)) else None
+
+def with_fee(p):  # cost of one contract incl. Kalshi's taker fee, as a probability
+    if p is None or not (0 < p < 1): return None
+    return min(0.99, p + math.ceil(7 * p * (1 - p)) / 100.0)
+
+def american(q):
+    if q is None or not (0 < q < 1): return None
+    return -round(100 * q / (1 - q)) if q >= 0.5 else round(100 * (1 - q) / q)
+
+def market_key(title):
+    t = title or ""
+    for rx, k in MARKETS:
+        if re.search(rx, t, re.I): return k
+    return None
+
+def series_list():
+    found = []
+    try:
+        js = get("/series?category=Sports")
+        for s in js.get("series") or []:
+            tk, title = s.get("ticker") or "", s.get("title") or ""
+            lg = "nba" if tk.upper().startswith("KXNBA") else "nfl" if tk.upper().startswith("KXNFL") else None
+            if not lg or SKIP.search(title) or not re.search(r"player|points|rebounds|assists|yards|receptions|touchdown|three|3-point", title, re.I): continue
+            k = market_key(title)
+            if k: found.append((tk, lg, k, title))
+    except Exception as e:
+        log("series lookup failed:", e)
+    if not found:
+        for tk in GUESS:
+            lg = "nba" if "NBA" in tk else "nfl"
+            found.append((tk, lg, market_key({"PTS": "points", "REB": "rebounds", "AST": "assists", "3PT": "three", "PRA": "points rebounds assists",
+                         "PASSYDS": "pass yds", "RUSHYDS": "rush yds", "RECYDS": "rec yds", "REC": "receptions", "ANYTD": "anytime"}[tk[5:]]), tk))
+    return found
+
+def markets(series):
+    out, cursor = [], ""
+    for _ in range(20):
+        js = get(f"/markets?series_ticker={series}&status=open&limit=1000" + (f"&cursor={cursor}" if cursor else ""))
+        out += js.get("markets") or []
+        cursor = js.get("cursor") or ""
+        if not cursor: break
+    return out
+
+RUNG = re.compile(r"^\s*(.+?)\s*:\s*(\d+(?:\.\d+)?)\s*\+")
+def main():
+    props, series_used, n_mk = {}, [], 0
+    for tk, lg, key, title in series_list():
+        try: mks = markets(tk)
+        except Exception as e:
+            log("markets failed", tk, e); continue
+        if not mks: continue
+        series_used.append({"ticker": tk, "league": lg, "market": key, "title": title, "open": len(mks)})
+        for m in mks:
+            label = m.get("yes_sub_title") or m.get("subtitle") or m.get("title") or ""
+            mm = RUNG.search(label) or RUNG.search(m.get("title") or "")
+            if not mm:
+                continue
+            name, thr = mm.group(1), float(mm.group(2))
+            bid, ask, lastp = dollars(m, "yes_bid"), dollars(m, "yes_ask"), dollars(m, "last_price")
+            if ask is None and bid is None: continue
+            line = thr - 0.5  # "25+" == over 24.5
+            over = american(with_fee(ask)) if ask and ask < 1 else None
+            under = american(with_fee(1 - bid)) if bid and bid > 0 else None
+            mid = (bid + ask) / 2 if (bid and ask) else (lastp or ask or bid)
+            rec = props.setdefault(f"{norm(name)}|{key}", {"name": name, "lg": lg, "mk": key, "rungs": []})
+            rec["rungs"].append({"line": line, "over": over, "under": under, "p": round(mid, 3) if mid else None,
+                                 "ticker": m.get("ticker"), "event": m.get("event_ticker"), "close": m.get("close_time") or m.get("expected_expiration_time")})
+            n_mk += 1
+    for rec in props.values():
+        rec["rungs"].sort(key=lambda r: r["line"])
+        live = [r for r in rec["rungs"] if r["p"] is not None]
+        main = min(live, key=lambda r: abs(r["p"] - 0.5)) if live else rec["rungs"][0]
+        rec["line"], rec["over"], rec["under"] = main["line"], main["over"], main["under"]
+    if not props and os.path.exists(OUT):
+        log("no Kalshi props found this run; keeping the old file's lines but marking it stale")
+        old = json.load(open(OUT)); old["checked"] = NOW.isoformat(timespec="seconds"); old["series"] = series_used
+        json.dump(old, open(OUT, "w"), separators=(",", ":")); return
+    json.dump({"updated": NOW.isoformat(timespec="seconds"), "checked": NOW.isoformat(timespec="seconds"), "source": "Kalshi",
+               "series": series_used, "props": props}, open(OUT, "w"), separators=(",", ":"))
+    log(f"{len(props)} player/stat lines from {n_mk} Kalshi markets in {len(series_used)} series")
+
+if __name__ == "__main__":
+    main()

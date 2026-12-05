@@ -1,0 +1,24 @@
+name: Kalshi lines
+on:
+  schedule:
+    - cron: "7,37 13-23 * * *"   # every 30 min, 7am-6pm Central
+    - cron: "7 0-4 * * *"        # hourly through the evening slate
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: kalshi, cancel-in-progress: false }
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python3 -I scripts/kalshi_props.py "$GITHUB_WORKSPACE"
+      - name: Commit if changed
+        run: |
+          git config user.name "streak-board-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/kalshi.json
+          git diff --cached --quiet || (git commit -m "Kalshi lines $(TZ=America/Chicago date '+%Y-%m-%d %H:%M') CT [skip ci]" && git pull --rebase && git push)
