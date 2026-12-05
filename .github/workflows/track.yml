@@ -1,0 +1,41 @@
+name: Track record
+# 10:30 AM Central daily: grade yesterday's logged picks against the box scores (updated 5:40 AM),
+# then log today's board (top 25 players per league, default filters) into data/track.json.
+on:
+  schedule:
+    - cron: "30 16 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: track, cancel-in-progress: false }
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install headless browser
+        run: pip install -q playwright && python -m playwright install --with-deps chromium > /dev/null
+      - name: Log today's board
+        run: python3 scripts/track_snapshot.py /tmp/new_picks.json || echo "SNAP_FAILED=1" >> "$GITHUB_ENV"
+      - name: Grade and save
+        run: python3 -I scripts/track.py "$GITHUB_WORKSPACE" /tmp/new_picks.json
+      - name: Commit if changed
+        run: |
+          git config user.name "streak-board-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/track.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Track record $(TZ=America/Chicago date '+%Y-%m-%d %H:%M') CT"
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && exit 0; git rebase --abort 2>/dev/null; sleep 10; done; exit 1
+      - name: Fail if the board couldn't be logged
+        if: env.SNAP_FAILED == '1'
+        run: exit 1
+      - name: Phone alert if this run failed
+        if: failure()
+        run: |
+          curl -s -m 20 -H "Title: Streak Board job failed: ${{ github.workflow }}" -H "Priority: high" -H "Tags: warning" \
+            -d "Open the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            "https://ntfy.sh/kfarris-models-47a9150568a2" || true
