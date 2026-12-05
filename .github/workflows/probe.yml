@@ -10,7 +10,11 @@ jobs:
           from playwright.sync_api import sync_playwright
           with sync_playwright() as p:
               b=p.chromium.launch(); pg=b.new_page(viewport={'width':400,'height':900},service_workers='block')
-              pg.goto('https://kfarris85.github.io/streak-board/?v=probe'); pg.wait_for_timeout(15000)
+              msgs=[]; pg.on('console',lambda m:msgs.append(m.text[:160]))
+              pg.goto('https://kfarris85.github.io/streak-board/?v=probe2'); pg.wait_for_timeout(15000)
+              src=pg.content(); print('VERSION new-fetch:', 'one day at a time' in src, 'college:', 'cfb_box_cache' in src)
+              print('SLATE', pg.evaluate("JSON.stringify(Object.entries(S.slate.reduce((a,g)=>(a[g.lg]=(a[g.lg]||0)+1,a),{})))") if False else '')
+              for m in msgs[:10]: print('CONSOLE', m)
               print('CHIPS', pg.inner_text('#lgChips').replace('\n',' '))
               print('CNT', pg.inner_text('#cnt'))
               b2=pg.query_selector('#lgChips [data-lg="cbb"]')
