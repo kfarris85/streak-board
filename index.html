@@ -51,7 +51,7 @@ a{color:var(--home)}
 .brand h1{margin:0;font:700 21px/1 var(--f-display);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
 .brand h1 span{color:var(--accent)}
 .upd{font:500 11px/1.2 var(--f-mono);color:var(--muted);display:flex;align-items:center;gap:8px;min-width:0}
-.upd .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upd .t{text-align:right;line-height:1.35}
 .btn{border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:5px 10px;font:600 12px var(--f-body);white-space:nowrap}
 .nav{display:flex;gap:4px;padding-bottom:8px}
 .nav a{font:700 14px/1 var(--f-display);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--muted);padding:6px 10px;border-radius:6px}
@@ -70,15 +70,21 @@ a{color:var(--home)}
 .tk .v{font:500 12px/1.2 var(--f-mono);color:var(--muted);white-space:nowrap}
 
 /* hero */
-.hero{padding:22px 0 8px}
+.hero{padding:12px 0 2px}
+.how{margin-top:6px;font-size:13px;color:var(--muted)}
+.how summary{cursor:pointer;font-weight:600;color:var(--ink);font-size:12.5px;list-style:none}
+.how summary::before{content:"ⓘ ";color:var(--accent)}
+.how summary::-webkit-details-marker{display:none}
+.how p{margin:6px 0 0;max-width:640px}
 .eyebrow{font:700 11px/1 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
-.hero h2{font:700 clamp(26px,5vw,40px)/1.05 var(--f-display);text-transform:uppercase;margin:8px 0 6px;letter-spacing:.01em}
+.hero h2{font:700 clamp(20px,4.6vw,32px)/1.05 var(--f-display);text-transform:uppercase;margin:0 0 8px;letter-spacing:.01em}
 .hero p{margin:0;color:var(--muted);max-width:640px}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 6px}
-@media (max-width:640px){ .tiles{grid-template-columns:repeat(2,1fr)} }
-.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.tile b{display:block;font:700 26px/1 var(--f-display)}
-.tile span{font-size:12px;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.tile{padding:7px 10px;min-width:0}
+.tile+.tile{border-left:1px solid var(--line)}
+.tile b{display:block;font:700 19px/1 var(--f-display)}
+.tile span{font-size:11px;color:var(--muted);white-space:nowrap}
+section#board{padding-top:10px}
 
 /* sections */
 section{padding:18px 0 6px}
@@ -87,6 +93,7 @@ section{padding:18px 0 6px}
 .sh p{margin:4px 0 0;color:var(--muted);font-size:13px;max-width:620px}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
 .chips::-webkit-scrollbar{display:none}
+#lgChips,#slChips{flex-wrap:wrap;overflow:visible}
 .chip{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font:600 13px var(--f-body);white-space:nowrap}
 .chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
 .chip .n{font:500 11px var(--f-mono);color:var(--muted);margin-left:4px}
@@ -94,7 +101,7 @@ section{padding:18px 0 6px}
 .crow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .crow label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
 .crow select,.crow input[type=search]{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:13px}
-.crow input[type=search]{flex:1;min-width:140px}
+.crow input[type=search]{flex:1;min-width:0}
 .crow input[type=range]{accent-color:var(--accent);width:120px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{border:0;background:var(--panel2);padding:5px 10px;font:600 12px var(--f-body)}
@@ -118,7 +125,15 @@ section{padding:18px 0 6px}
 .tag.est{background:var(--panel2);color:var(--muted);border:1px dashed var(--line)}
 .pk .mk{font:700 10px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .pk .ln{font:700 18px/1.1 var(--f-display);margin-top:3px;white-space:nowrap}
-.pk .ln.over{color:var(--good)} .pk .ln.under{color:var(--bad)}
+.pk .ln{color:var(--ink)}
+.pk .ln i{font-style:normal;font-size:.72em;margin-right:3px;vertical-align:1px}
+.pk .ln.over i{color:var(--good)} .pk .ln.under i{color:var(--purple)}
+.ol{width:14px;height:14px;object-fit:contain;vertical-align:-3px;margin-right:2px}
+.alts.in-card{padding-left:0}
+.alts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;padding-left:36px}
+.alt{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 9px;font:600 11.5px var(--f-body);color:var(--ink);white-space:nowrap}
+.alt b{font:700 11px var(--f-mono);color:var(--muted);margin-left:4px}
+.alt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
 .od b{font:700 14px var(--f-mono);display:block}
 .od small{font-size:11px;color:var(--muted)}
 .hit b{font:700 20px/1 var(--f-display);display:block}
@@ -130,7 +145,8 @@ section{padding:18px 0 6px}
 .stk{font:700 10px/1 var(--f-body);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);white-space:nowrap}
 @media (max-width:720px){
   .bh{display:none}
-  .br{grid-template-columns:26px minmax(0,1fr) auto;grid-template-areas:"rk pl hit" "rk pk od" "rk form form";row-gap:6px}
+  .br{grid-template-columns:26px minmax(0,1fr) auto;grid-template-areas:"rk pl hit" "rk pk od" "rk form form" "rk alts alts";row-gap:6px}
+  .br .alts{grid-area:alts;padding-left:0}
   .br .rk{grid-area:rk;align-self:start;padding-top:2px}
   .br .pl{grid-area:pl} .br .pk{grid-area:pk} .br .od{grid-area:od;text-align:right} .br .hit{grid-area:hit;text-align:right} .br .form{grid-area:form;flex-direction:row;align-items:center;justify-content:space-between}
   .pk .ln{display:inline;margin-left:6px}
@@ -209,24 +225,19 @@ footer p{margin:4px 0}
 
 <main class="wrap">
   <div class="hero" data-page="board">
-    <div class="eyebrow">Real box scores · your models · no guesswork</div>
     <h2>Today's best prop streaks</h2>
-    <p>Every NBA, NFL, college football and college basketball regular playing next (All leagues shows CBB only for ranked matchups; tap CBB for every D-I game), checked at the line: last 5, last 10, season and current streak, nudged by how tonight's defense handles his position.</p>
     <div class="tiles">
-      <div class="tile"><b id="tPlayers">–</b><span>players checked</span></div>
-      <div class="tile"><b id="tProps">–</b><span>props on the board</span></div>
-      <div class="tile"><b id="tGames">–</b><span>games on the slate</span></div>
-      <div class="tile"><b id="tLines">–</b><span>line moves tracked</span></div>
+      <div class="tile"><b id="tPlayers">–</b><span>players</span></div>
+      <div class="tile"><b id="tProps">–</b><span>props</span></div>
+      <div class="tile"><b id="tGames">–</b><span>games</span></div>
+      <div class="tile"><b id="tLines">–</b><span>line moves</span></div>
     </div>
+    <details class="how"><summary>How it works</summary>
+      <p>Every NBA, NFL, college football and college basketball regular playing next, checked at the line: last 5, last 10, season and current streak, nudged by how tonight's defense handles his position. Ranked on last 10, streak, season and last 5; heavy chalk is marked down so a -300 doesn't top the board. One row per player: his best prop up top, his other qualifying props underneath. All leagues shows CBB only for ranked matchups or games with a real line; tap CBB for every D-I game.</p>
+    </details>
     <div id="err"></div>
   </div>
-
   <section id="board" data-page="board">
-    <div class="sh">
-      <div><div class="eyebrow">Ranked by streak and price</div><h3>Today's Board</h3>
-        <p>Strongest runs at the line, ranked on last 10, current streak, season and last 5. Heavy chalk gets marked down so a -300 doesn't top the board.</p></div>
-      <div class="seg" role="group" aria-label="View"><button data-view="list" aria-pressed="true">List</button><button data-view="cards" aria-pressed="false">Cards</button></div>
-    </div>
     <div class="controls">
       <div class="chips" id="lgChips"></div>
       <div class="crow">
@@ -235,7 +246,8 @@ footer p{margin:4px 0}
         <label>Hit L10 ≥ <input type="range" id="hit" min="60" max="100" step="10" value="70"><b class="mono" id="hitV">70%</b></label>
         <label>Streak ≥ <select id="stk"><option>0</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>7</option></select></label>
       </div>
-      <div class="crow"><input type="search" id="q" placeholder="Search player or team"><span class="note" id="cnt"></span></div>
+      <div class="crow"><input type="search" id="q" placeholder="Search player or team"><div class="seg" role="group" aria-label="View"><button data-view="list" aria-pressed="true">List</button><button data-view="cards" aria-pressed="false">Cards</button></div></div>
+      <div class="note" id="cnt"></div>
     </div>
     <div id="boardOut"></div>
   </section>
@@ -510,7 +522,7 @@ function buildBoard(lg,box,dvp,inj,slate,book){
         const gap=bk&&line>=3&&Math.abs(line-proj)>.4*line; // market sees a different role than his box scores (injury, trade, depth chart)
         if(gap) score-=15;
         score-=Math.max(0,(price!=null?amToProb(price):p)-.70)*120; // heavy chalk sinks
-        out.push({lg,pid,name,pos:bucket,team:nx.me.abbr||abbr[last.tid],opp:nx.opp.abbr,home:nx.home,game:nx.g,m:M,side,line,book:bk?bk.book:null,price,fair:probToAm(p),p,
+        out.push({lg,pid,name,pos:bucket,team:nx.me.abbr||abbr[last.tid],opp:nx.opp.abbr,oppName:nx.opp.name||nx.opp.abbr,oppLogo:nx.opp.logo||'',home:nx.home,game:nx.g,m:M,side,line,book:bk?bk.book:null,price,fair:probToAm(p),p,
           edge:price!=null?p-amToProb(price):null,gap,r10,r5,rs,n:vals.length,streak,score,proj,seasonM,l5M,rank,rankN,inj:st,
           vals,sd,rungs:bk&&bk.rungs||null,last10:L.slice(-10).map(x=>({v:M.f(x.r),opp:abbr[x.opp]||'',d:x.d})),dots:l10});
       }
@@ -566,14 +578,22 @@ function ladder(p){
   return `<table class="lad"><thead><tr><th>Kalshi line</th><th>Price</th><th>L10</th><th>Season</th><th>Edge</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 function renderBoard(){
-  const list=filtered(), out=$('#boardOut');
-  $('#cnt').textContent=`${list.length} of ${S.props.length} props match`;
-  if(!S.props.length){ out.innerHTML=`<div class="board empty">No NBA or NFL games ahead with box-score data yet. The board fills in once tonight's games are on ESPN's schedule.</div>`; return; }
+  const flat=filtered(), out=$('#boardOut');
+  // one row per player: his best prop leads, the rest ride along as chips
+  const byP=new Map(); for(const p of flat){ const k=p.lg+p.pid; if(!byP.has(k)) byP.set(k,[]); byP.get(k).push(p); }
+  const groups=[...byP.values()];
+  const key=p=>p.pid+'|'+p.m.k+'|'+p.side;
+  const lead=g=>g.find(p=>S.open===key(p))||g[0];
+  const list=groups.map(lead);
+  $('#cnt').textContent=`${groups.length} players · ${flat.length} of ${S.props.length} props match`;
+  if(!S.props.length){ out.innerHTML=`<div class="board empty">No games ahead with box-score data yet. The board fills in once tonight's games are on ESPN's schedule.</div>`; return; }
   if(!list.length){ out.innerHTML=`<div class="board empty">Nothing clears these filters. Try a lower hit rate or streak.</div>`; return; }
   const shown=list.slice(0,S.shown);
-  const meta=p=>`<span class="tag lg">${LGS[p.lg].label}</span> ${esc(p.team)} ${p.home?'vs':'@'} ${esc(p.opp)} · ${esc(tFmt(p.game.date))}${/quest|prob|day/i.test(p.inj)?` <span class="tag q">${esc(p.inj[0])}</span>`:''}`;
+  const meta=p=>`<span class="tag lg">${LGS[p.lg].label}</span> ${esc(p.team)} ${p.home?'vs':'@'} ${p.oppLogo?`<img class="ol" src="${esc(p.oppLogo)}" alt="" loading="lazy">`:''}${esc(p.oppName||p.opp)} · ${esc(tFmt(p.game.date))}${/quest|prob|day/i.test(p.inj)?` <span class="tag q">${esc(p.inj[0])}</span>`:''}`;
   const lnTag=p=>(p.gap?'<span class="tag q">role?</span> ':'')+(p.book?`<span class="tag bk">${esc(p.book)}</span>`:'<span class="tag est">est. line</span>');
-  const key=p=>p.pid+'|'+p.m.k+'|'+p.side;
+  const lnH=p=>`<div class="ln ${p.side}"><i>${p.side==='over'?'▲':'▼'}</i>${p.side==='over'?'Over':'Under'} ${p.line}</div>`;
+  const altsH=(p,cls)=>{ const g=byP.get(p.lg+p.pid); if(g.length<2) return '';
+    return `<div class="alts ${cls||''}">${g.filter(x=>x!==p).map(x=>`<button class="alt" data-k="${esc(key(x))}" aria-pressed="false">${esc(x.m.lb)} ${x.side==='over'?'o':'u'}${x.line}<b>${pct(x.r10)}</b></button>`).join('')}</div>`; };
   let h='';
   if(S.view==='list'){
     h='<div class="board"><div class="bh"><span>#</span><span>Player</span><span>Pick</span><span>Odds</span><span>Hit L10</span><span>Form</span></div>';
@@ -581,10 +601,11 @@ function renderBoard(){
       h+=`<div class="br${op?' open':''}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
         <span class="rk">${String(i+1).padStart(2,'0')}</span>
         <div class="pl"><b>${esc(p.name)}</b><small>${meta(p)}</small></div>
-        <div class="pk"><div class="mk">${esc(p.m.lb)} ${lnTag(p)}</div><div class="ln ${p.side}">${p.side==='over'?'Over':'Under'} ${p.line}</div></div>
+        <div class="pk"><div class="mk">${esc(p.m.lb)} ${lnTag(p)}</div>${lnH(p)}</div>
         <div class="od">${oddsCell(p)}</div>
-        <div class="hit"><b>${pct(p.r10)}</b><small>HIT</small></div>
-        <div class="form">${dotsH(p)}<span class="stk">${p.streak>=2?p.streak+' game streak':'—'}</span>${matchTag(p)}</div>
+        <div class="hit"><b>${pct(p.r10)}</b><small>HIT L10</small></div>
+        <div class="form">${dotsH(p)}<span class="stk">${p.streak>=2?'🔥 '+p.streak+' straight':'—'}</span>${matchTag(p)}</div>
+        ${altsH(p)}
       </div>${op?detail(p):''}`; });
     h+='</div>';
   } else {
@@ -592,12 +613,12 @@ function renderBoard(){
     shown.forEach((p,i)=>{ const k=key(p), op=S.open===k;
       h+=`<div class="card${op?' open':''}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
         <div class="top"><div class="pl"><b>${String(i+1).padStart(2,'0')} · ${esc(p.name)}</b><small>${meta(p)}</small></div><div class="hit" style="text-align:right"><b>${pct(p.r10)}</b><small>HIT L10</small></div></div>
-        <div class="big"><div class="pk"><div class="mk">${esc(p.m.lb)} ${lnTag(p)}</div><div class="ln ${p.side}">${p.side==='over'?'Over':'Under'} ${p.line}</div></div><div class="od" style="text-align:right">${oddsCell(p)}</div></div>
-        <div class="form" style="flex-direction:row;justify-content:space-between;align-items:center">${dotsH(p)}<span class="stk">${p.streak>=2?p.streak+' game streak':''}</span>${matchTag(p)}</div>
-        ${op?detail(p):''}</div>`; });
+        <div class="big"><div class="pk"><div class="mk">${esc(p.m.lb)} ${lnTag(p)}</div>${lnH(p)}</div><div class="od" style="text-align:right">${oddsCell(p)}</div></div>
+        <div class="form" style="flex-direction:row;justify-content:space-between;align-items:center">${dotsH(p)}<span class="stk">${p.streak>=2?'🔥 '+p.streak+' straight':''}</span>${matchTag(p)}</div>
+        ${altsH(p,'in-card')}${op?detail(p):''}</div>`; });
     h+='</div>';
   }
-  if(list.length>S.shown) h+=`<div class="more"><button class="btn" id="moreBtn">Show ${Math.min(25,list.length-S.shown)} more (${list.length-S.shown} left)</button></div>`;
+  if(list.length>S.shown) h+=`<div class="more"><button class="btn" id="moreBtn">Show ${Math.min(25,list.length-S.shown)} more players (${list.length-S.shown} left)</button></div>`;
   out.innerHTML=h;
 }
 
@@ -676,6 +697,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.view){ S.view=t.dataset.view; store.set('view',S.view); renderControls(); renderBoard(); return; }
   if(t.id==='moreBtn'){ S.shown+=25; renderBoard(); return; }
   if(t.id==='refresh'){ load(); return; }
+  if(t.classList.contains('alt')){ e.stopPropagation(); S.open=t.dataset.k; renderBoard(); return; }
   if(t.dataset.k){ S.open=S.open===t.dataset.k?null:t.dataset.k; renderBoard(); }
 });
 document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.k){ e.preventDefault(); e.target.click(); } });
@@ -684,6 +706,14 @@ $('#hit').addEventListener('input',e=>{ S.hit=+e.target.value; store.set('hit',S
 $('#stk').addEventListener('change',e=>{ S.stk=+e.target.value; store.set('stk',S.stk); S.shown=25; renderBoard(); });
 $('#q').addEventListener('input',e=>{ S.q=e.target.value; S.shown=25; renderBoard(); });
 
+/* ---------------- load ---------------- */
+function stampUpd(){
+  const now=Date.now(), bits=[];
+  if(S.kalAt) bits.push('Kalshi '+ago(now-S.kalAt));
+  if(S.dataAt) bits.push('stats '+ago(now-S.dataAt));
+  const live=S.scoresAt&&now-S.scoresAt<5*60e3;
+  $('#upd').innerHTML=esc(bits.join(' · '))+'<br>'+(live?'● live scores · ':'')+'page '+(S.loadedAt?(now-S.loadedAt<60e3?'just now':ago(now-S.loadedAt)+' ago'):'—');
+}
 /* ---------------- load ---------------- */
 async function load(){
   $('#upd').textContent='Loading…'; $('#err').innerHTML='';
@@ -704,7 +734,7 @@ async function load(){
   $('#tGames').textContent=S.slate.filter(g=>g.state!=='post').length;
   $('#tLines').textContent=Object.keys(S.moves.by).length;
   const stamp=[nbaBox&&nbaBox.updated,lines&&lines.updated].filter(Boolean).map(x=>new Date(x)).sort((x,y)=>y-x)[0];
-  $('#upd').textContent=(kal&&kal.updated?'Kalshi '+ago(Date.now()-new Date(kal.updated))+' · ':'')+(stamp?'Data '+ago(Date.now()-stamp)+' old · ':'')+'loaded '+tFmt(new Date());
+  S.loadedAt=Date.now(); S.kalAt=kal&&kal.updated?new Date(kal.updated):null; S.dataAt=stamp||null; stampUpd();
   if(errs.length) $('#err').innerHTML=errs.map(x=>`<div class="err">${esc(x)}</div>`).join('');
   renderControls(); renderBoard(); renderSlate(); renderTicker();
 }
@@ -719,8 +749,15 @@ addEventListener('hashchange',()=>{ route(); scrollTo(0,0); });
 route();
 load();
 let hiddenAt=0;
-document.addEventListener('visibilitychange',()=>{ if(document.hidden) hiddenAt=Date.now(); else if(hiddenAt&&Date.now()-hiddenAt>15*60e3) load(); });
+// Refresh: everything every 10 min while open; on return after 5+ min away; live scores every 60s while a game is on.
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) hiddenAt=Date.now(); else if(hiddenAt&&Date.now()-hiddenAt>5*60e3) load(); });
 setInterval(()=>{ if(!document.hidden) load(); },10*60e3);
+setInterval(async()=>{
+  if(document.hidden||!S.slate.some(g=>g.state==='in'||(g.state==='pre'&&g.date<Date.now()))) return;
+  const sl=await loadSlate(); if(!sl.length) return;
+  S.slate=sl; S.scoresAt=Date.now(); renderSlate(); stampUpd();
+},60e3);
+setInterval(()=>{ if(!document.hidden) stampUpd(); },60e3);
 if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
