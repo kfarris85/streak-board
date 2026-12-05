@@ -249,7 +249,7 @@ footer p{margin:4px 0}
 <footer>
   <div class="wrap">
     <p><b>Streak Board</b> runs on your Game Center data feed (box scores, defense-vs-position, line history, model picks), Kalshi's public prop markets and ESPN's scoreboard. No extra API credits.</p>
-    <p><span class="tag est">est. line</span> = a line set at the player's projection (season and last-5 average, nudged by matchup), where books usually hang the main number. <span class="tag bk">Kalshi</span> = a live Kalshi line (their "25+" contract is Over 24.5; the main line is the rung priced closest to 50¢, odds include Kalshi's fee), refreshed every 30 minutes. Players Kalshi doesn't list get an est. line. Fair odds come from the hit rates, shrunk toward 50/50.</p>
+    <p><span class="tag est">est. line</span> = a line set at the player's projection (season and last-5 average, nudged by matchup), where books usually hang the main number. <span class="tag bk">Kalshi</span> = a live Kalshi line (their "25+" contract is Over 24.5; the main line is the rung priced closest to 50¢, odds include Kalshi's fee), refreshed every 30 minutes. Players Kalshi doesn't list get an est. line. Fair odds blend his hit rates with the projection (short samples lean on the projection), shrunk toward 50/50 and capped at 88%. Edge = that chance minus the price's.</p>
     <p>Statistical info, not betting advice. 21+. Gambling problem? Call 1-800-GAMBLER.</p>
   </div>
 </footer>
@@ -488,14 +488,17 @@ function buildBoard(lg,box,dvp,inj,slate,book){
         let streak=0; for(let i=h.length-1;i>=0&&h[i];i--) streak++;
         if(r10<.5) continue;
         const z=(proj-line)/sd, pn=.5*(1+erf((side==='over'?z:-z)/Math.SQRT2));
-        let p=.45*r10+.35*rs+.2*pn; p=.5+(p-.5)*.85;
+        const w=vals.length/(vals.length+8); // small samples lean on the projection, not the streak
+        let p=w*(.55*r10+.45*rs)+(1-w)*pn; p=clamp(.5+(p-.5)*.85,.08,.88);
         const price=bk?bk[side]:null;
         let score=100*(.4*r10+.2*Math.min(streak,8)/8+.2*rs+.2*r5);
         if(/question/i.test(st)) score-=5;
+        const gap=bk&&line>=3&&Math.abs(line-proj)>.4*line; // market sees a different role than his box scores (injury, trade, depth chart)
+        if(gap) score-=15;
         score-=Math.max(0,(price!=null?amToProb(price):p)-.70)*120; // heavy chalk sinks
         out.push({lg,pid,name,pos:bucket,team:nx.me.abbr||abbr[last.tid],opp:nx.opp.abbr,home:nx.home,game:nx.g,m:M,side,line,book:bk?bk.book:null,price,fair:probToAm(p),p,
-          edge:price!=null?p-amToProb(price):null,r10,r5,rs,n:vals.length,streak,score,proj,seasonM,l5M,rank,rankN,inj:st,
-          vals,rungs:bk&&bk.rungs||null,last10:L.slice(-10).map(x=>({v:M.f(x.r),opp:abbr[x.opp]||'',d:x.d})),dots:l10});
+          edge:price!=null?p-amToProb(price):null,gap,r10,r5,rs,n:vals.length,streak,score,proj,seasonM,l5M,rank,rankN,inj:st,
+          vals,sd,rungs:bk&&bk.rungs||null,last10:L.slice(-10).map(x=>({v:M.f(x.r),opp:abbr[x.opp]||'',d:x.d})),dots:l10});
       }
     }
   }
@@ -523,6 +526,7 @@ function detail(p){
   if(p.streak>=3) why.push(`<b>${p.streak} straight</b> ${p.side==='over'?'over':'under'} ${p.line}`);
   why.push(`hit in <b>${Math.round(p.r10*p.dots.length)} of last ${p.dots.length}</b>`);
   if(p.rank!=null) why.push(`${esc(p.opp)} defense ranks <b>#${p.rank}</b> of ${p.rankN||30} vs ${esc(p.pos)}s (1 = allows least)`);
+  if(p.gap) why.push(`<b style="color:var(--warn)">Kalshi's line is far from his projection (${p.proj.toFixed(1)}): his role may have changed, check the news</b>`);
   if(/quest|prob|day|doubt/i.test(p.inj)) why.push(`listed <b>${esc(p.inj)}</b>`);
   return `<div class="det">
     <div class="bars"><div class="ln" style="top:calc(14px + ${lnPos}% * (106/120))"><span>${p.line}</span></div>${bars}</div>
@@ -542,7 +546,7 @@ function detail(p){
 function ladder(p){
   const rows=p.rungs.map(r=>{ const hit=v=>p.side==='over'?v>r.line:v<r.line; const l10=p.vals.slice(-10), h10=l10.filter(hit).length, hs=p.vals.filter(hit).length;
     const pr=p.side==='over'?r.over:r.under, imp=amToProb(pr);
-    const mine=.5+((.45*h10/l10.length+.55*hs/p.vals.length)-.5)*.85, ed=imp!=null?mine-imp:null;
+    const w=p.vals.length/(p.vals.length+8), zz=(p.proj-r.line)/p.sd, pn=.5*(1+erf((p.side==='over'?zz:-zz)/Math.SQRT2)), mine=clamp(.5+((w*(.55*h10/l10.length+.45*hs/p.vals.length)+(1-w)*pn)-.5)*.85,.08,.88), ed=imp!=null?mine-imp:null;
     return `<tr${r.line===p.line?' style="font-weight:700"':''}><td>${p.side==='over'?'o':'u'}${r.line}</td><td>${amTxt(pr)}</td><td>${h10}/${l10.length}</td><td>${pct(hs/p.vals.length)}</td><td style="color:var(--${ed==null?'muted':ed>0?'good':'bad'})">${ed==null?'—':(ed>0?'+':'')+(ed*100).toFixed(0)+'%'}</td></tr>`; }).join('');
   return `<table class="lad"><thead><tr><th>Kalshi line</th><th>Price</th><th>L10</th><th>Season</th><th>Edge</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
@@ -553,7 +557,7 @@ function renderBoard(){
   if(!list.length){ out.innerHTML=`<div class="board empty">Nothing clears these filters. Try a lower hit rate or streak.</div>`; return; }
   const shown=list.slice(0,S.shown);
   const meta=p=>`<span class="tag lg">${LGS[p.lg].label}</span> ${esc(p.team)} ${p.home?'vs':'@'} ${esc(p.opp)} · ${esc(tFmt(p.game.date))}${/quest|prob|day/i.test(p.inj)?` <span class="tag q">${esc(p.inj[0])}</span>`:''}`;
-  const lnTag=p=>p.book?`<span class="tag bk">${esc(p.book)}</span>`:'<span class="tag est">est. line</span>';
+  const lnTag=p=>(p.gap?'<span class="tag q">role?</span> ':'')+(p.book?`<span class="tag bk">${esc(p.book)}</span>`:'<span class="tag est">est. line</span>');
   const key=p=>p.pid+'|'+p.m.k+'|'+p.side;
   let h='';
   if(S.view==='list'){
