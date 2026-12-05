@@ -1,4 +1,4 @@
-"""Pull NBA and NFL player-prop lines from Kalshi's public market data (no account or key needed)
+"""Pull NBA, NFL, college football and college basketball player-prop lines from Kalshi's public market data (no account or key needed)
 and write data/kalshi.json for the Streak Board.
 
     python3 -I scripts/kalshi_props.py <repo_root>
@@ -26,7 +26,9 @@ MARKETS = [
     (r"anytime|touchdown|\btd\b", "atd"),
 ]
 SKIP = re.compile(r"protected|series|season|finals|first round|playoff|quarter|half|1st|2nd|3rd|4th|leader|mvp|most|combo|parlay|futures", re.I)
-PER_GAME = re.compile(r"^KX(NBA(PTS|REB|AST|3PT|PRA|PR|PA|RA)|NFL(PASSYDS|PASSTDS|CMP|COMP|RSHYDS|RUSHYDS|RECYDS|REC|RRYDS|TD|ANYTD))$")
+PER_GAME = re.compile(r"^KX((NBA|NCAAMB|NCAAB|CBB)(PTS|REB|AST|3PT|PRA|PR|PA|RA)|(NFL|NCAAF|CFB)(PASSYDS|PASSTDS|CMP|COMP|RSHYDS|RUSHYDS|RECYDS|REC|RRYDS|TD|ANYTD))$")
+LEAGUE = [("KXNCAAMB", "cbb"), ("KXNCAAB", "cbb"), ("KXCBB", "cbb"), ("KXNCAAF", "cfb"), ("KXCFB", "cfb"), ("KXNBA", "nba"), ("KXNFL", "nfl")]
+def league_of(tk): return next((lg for pre, lg in LEAGUE if tk.upper().startswith(pre)), None)
 GUESS = ["KXNBAPTS", "KXNBAREB", "KXNBAAST", "KXNBA3PT", "KXNBAPRA", "KXNFLPASSYDS", "KXNFLPASSTDS", "KXNFLRSHYDS", "KXNFLRECYDS", "KXNFLREC", "KXNFLRRYDS", "KXNFLTD"]
 
 def log(*a): print(*a, flush=True)
@@ -78,7 +80,7 @@ def series_list():
         js = get("/series?category=Sports")
         for s in js.get("series") or []:
             tk, title = s.get("ticker") or "", s.get("title") or ""
-            lg = "nba" if tk.upper().startswith("KXNBA") else "nfl" if tk.upper().startswith("KXNFL") else None
+            lg = league_of(tk)
             # single-game player props only: no season/career/ladder/escalator/first-TD/team/fantasy series
             if not lg or not PER_GAME.match(tk.upper()) or SKIP.search(title): continue
             k = market_key(title)

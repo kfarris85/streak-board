@@ -209,7 +209,7 @@ footer p{margin:4px 0}
   <div class="hero">
     <div class="eyebrow">Real box scores · your models · no guesswork</div>
     <h2>Today's best prop streaks</h2>
-    <p>Every NBA and NFL regular playing next, checked at the line: last 5, last 10, season and current streak, nudged by how tonight's defense handles his position.</p>
+    <p>Every NBA, NFL, college football and college basketball regular playing next (All leagues shows CBB only for ranked matchups; tap CBB for every D-I game), checked at the line: last 5, last 10, season and current streak, nudged by how tonight's defense handles his position.</p>
     <div class="tiles">
       <div class="tile"><b id="tPlayers">–</b><span>players checked</span></div>
       <div class="tile"><b id="tProps">–</b><span>props on the board</span></div>
@@ -301,6 +301,15 @@ const MK={
     {k:'pa',lb:'Pts+Ast',f:r=>r[3]+r[5],min:10.5,cats:{pts:3,ast:5}},
     {k:'ra',lb:'Reb+Ast',f:r=>r[4]+r[5],min:5.5,cats:{reb:4,ast:5}},
   ],
+  cbb:[
+    {k:'pts',lb:'Points',f:r=>r[3],min:5.5,cats:{pts:3}},
+    {k:'reb',lb:'Rebounds',f:r=>r[4],min:2.5,cats:{reb:4}},
+    {k:'ast',lb:'Assists',f:r=>r[5],min:1.5,cats:{ast:5}},
+    {k:'tpm',lb:'3-Pointers',f:r=>r[6],min:1.5,cats:{tpm:6}},
+    {k:'pra',lb:'Pts+Reb+Ast',f:r=>r[3]+r[4]+r[5],min:10.5,cats:{pts:3,reb:4,ast:5}},
+    {k:'pr',lb:'Pts+Reb',f:r=>r[3]+r[4],min:8.5,cats:{pts:3,reb:4}},
+    {k:'pa',lb:'Pts+Ast',f:r=>r[3]+r[5],min:7.5,cats:{pts:3,ast:5}},
+  ],
   nfl:[
     {k:'pass_yds',lb:'Pass Yds',f:r=>r[3],min:149.5,pos:['QB'],cats:{pass_yds:3}},
     {k:'cmp',lb:'Completions',f:r=>r[2],min:14.5,pos:['QB'],cats:{cmp:2}},
@@ -312,6 +321,8 @@ const MK={
     {k:'atd',lb:'Anytime TD',f:r=>r[7]+r[10],fixed:0.5,overOnly:true,pos:['RB','WR','TE'],cats:{rush_td:7,rec_td:10}},
   ]
 };
+MK.cfb=MK.nfl.map(M=>Object.assign({},M,{min:M.min!=null?Math.max(.5,M.min-({pass_yds:20,cmp:2,rush_yds:5,rec_yds:5,rr_yds:10}[M.k]||0)):M.min}));
+const BBL=lg=>lg==='nba'||lg==='cbb';
 const MK_RX=[ // book market name -> our key (combos first)
   [/points?[\s_+&-]*rebounds?[\s_+&-]*assists?|\bpra\b/i,'pra'],[/points?[\s_+&-]*rebounds?/i,'pr'],[/points?[\s_+&-]*assists?/i,'pa'],[/rebounds?[\s_+&-]*assists?/i,'ra'],
   [/three|3[\s_-]*p/i,'tpm'],[/points?/i,'pts'],[/rebounds?/i,'reb'],[/assists?/i,'ast'],
@@ -327,7 +338,7 @@ const S={
 };
 
 /* ---------------- ESPN slate ---------------- */
-function espnUrl(lg,dates){ if(ESPN_FIX) return ESPN+lg+'.json'; return ESPN+LGS[lg].path+'/scoreboard'+(dates?'?dates='+dates:'')+(lg==='cbb'?(dates?'&':'?')+'limit=200':''); }
+function espnUrl(lg,dates){ if(ESPN_FIX) return ESPN+lg+'.json'; return ESPN+LGS[lg].path+'/scoreboard'+(dates?'?dates='+dates:'')+(lg==='cbb'?(dates?'&':'?')+'groups=50&limit=500':lg==='cfb'?(dates?'&':'?')+'groups=80&limit=300':''); }
 function oddsOf(comp){
   const o=(comp.odds||[])[0]||{}; const c=x=>x&&(x.close||x.open)||{};
   const ml=o.moneyline||{}, ps=o.pointSpread||{}, tt=o.total||{};
@@ -422,7 +433,7 @@ function bookProps(mp){
 // Kalshi ladder ("25+" = Over 24.5); main line = rung priced closest to 50c. Written by scripts/kalshi_props.py.
 function kalshiProps(k){
   const out={}; if(!k||!k.props) return out;
-  for(const [key,r] of Object.entries(k.props)) if(r&&r.line!=null) out[key]={line:r.line,over:r.over,under:r.under,book:'Kalshi',rungs:r.rungs||[]};
+  for(const [key,r] of Object.entries(k.props)) if(r&&r.line!=null) out[key]={line:r.line,over:r.over,under:r.under,book:'Kalshi',rungs:r.rungs||[],lg:r.lg};
   return out;
 }
 /* ---------------- the board ---------------- */
@@ -432,7 +443,7 @@ function buildBoard(lg,box,dvp,inj,slate,book){
   // which teams play next: day sports = today's games not started (else tomorrow's); NFL = this week
   const pre=slate.filter(g=>g.lg===lg&&g.state==='pre');
   let games=pre;
-  if(lg==='nba'){ const d0=ymd(new Date()); const today=pre.filter(g=>ymd(g.date)===d0); games=today.length?today:pre.filter(g=>ymd(g.date)===ymd(new Date(now+86400e3))); }
+  if(BBL(lg)){ const d0=ymd(new Date()); const today=pre.filter(g=>ymd(g.date)===d0); games=today.length?today:pre.filter(g=>ymd(g.date)===ymd(new Date(now+86400e3))); }
   else games=pre.filter(g=>g.date-now<8*86400e3);
   const nextFor={}; for(const g of games){ nextFor[g.home.id]={g,opp:g.away,home:true,me:g.home}; nextFor[g.away.id]={g,opp:g.home,home:false,me:g.away}; }
   if(!Object.keys(nextFor).length) return {out,checked:0};
@@ -454,19 +465,20 @@ function buildBoard(lg,box,dvp,inj,slate,book){
     const last=L[L.length-1], nx=nextFor[last.tid]; if(!nx) continue;
     const name=(box.names||{})[pid]; if(!name) continue;
     const lastD=new Date(last.d.slice(0,4)+'-'+last.d.slice(4,6)+'-'+last.d.slice(6,8)+'T12:00:00Z');
-    if(now-lastD>(lg==='nba'?21:24)*86400e3) continue;
+    if(now-lastD>({nba:21,cbb:21,nfl:24,cfb:45}[lg])*86400e3) continue;
     const pos=(L.map(x=>x.pos).filter(Boolean).pop()||'').toUpperCase();
     if(lg==='nba'){ if(L.length<8||mean(L.slice(-5).map(x=>x.r[2]))<20) continue; }
+    else if(lg==='cbb'){ if(L.length<5||mean(L.slice(-5).map(x=>x.r[2]))<20) continue; }
     else { if(L.length<4) continue; }
     const st=injIx[last.tid+'|'+normName(name)]||'';
     if(/out|doubtful|injured reserve|suspend|pup/i.test(st)) continue;
     checked++;
-    const bucket=lg==='nba'?('GFC'.includes(pos[0])?pos[0]:'F'):(pos==='FB'?'RB':pos);
+    const bucket=BBL(lg)?('GFC'.includes(pos[0])?pos[0]:'F'):(pos==='FB'?'RB':pos);
     const od=DV[nx.opp.id]&&DV[nx.opp.id][bucket];
     for(const M of MK[lg]){
       if(M.pos&&!M.pos.includes(bucket)) continue;
       const vals=L.map(x=>M.f(x.r));
-      if(lg==='nfl'){ // only games where he had a real role for this market
+      if(!BBL(lg)){ // only games where he had a real role for this market
         if(M.k==='rush_yds'&&mean(L.slice(-4).map(x=>x.r[5]))<(bucket==='QB'?4:8)) continue;
         if(['rec','rec_yds'].includes(M.k)&&mean(L.slice(-4).map(x=>x.r[11]))<3.5) continue;
         if(bucket==='QB'&&mean(L.slice(-3).map(x=>x.r[2]))<10) continue;
@@ -477,7 +489,7 @@ function buildBoard(lg,box,dvp,inj,slate,book){
       let F=1, rank=null, rankN=dvp&&dvp.n;
       if(od){ let w=0,acc=0; for(const [cat,ix] of Object.entries(M.cats)){ const c=od[cat]; if(!c||!c.lg) continue; const m=Math.max(mean(L.map(x=>x.r[ix])),.1); acc+=m*clamp(c.v/c.lg,.85,1.15); w+=m; if(rank==null) rank=c.rank; } if(w) F=1+(acc/w-1)*.5; }
       const proj=(.55*seasonM+.45*l5M)*F;
-      const bk=book[normName(name)+'|'+M.k];
+      let bk=book[normName(name)+'|'+M.k]; if(bk&&bk.lg&&bk.lg!==lg) bk=null;
       let line=bk?bk.line:(M.fixed!=null?M.fixed:Math.round(proj-.5)+.5);
       if(!bk&&M.min!=null&&line<M.min) continue;
       const sd=Math.max(Math.sqrt(mean(vals.map(v=>(v-seasonM)**2))),.5);
@@ -507,9 +519,10 @@ function buildBoard(lg,box,dvp,inj,slate,book){
 function erf(x){ const s=Math.sign(x); x=Math.abs(x); const t=1/(1+.3275911*x); const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x); return s*y; }
 
 /* ---------------- render: board ---------------- */
+const inAll=p=>p.lg!=='cbb'||p.book||p.game.home.rank||p.game.away.rank;
 function filtered(){
   const q=normName(S.q);
-  return S.props.filter(p=>(S.lg==='all'||p.lg===S.lg)&&(S.side==='both'||p.side===S.side)&&(!S.mkt||p.m.k===S.mkt)&&p.r10*100>=S.hit-1e-6&&p.streak>=S.stk
+  return S.props.filter(p=>(S.lg==='all'?inAll(p):p.lg===S.lg)&&(S.side==='both'||p.side===S.side)&&(!S.mkt||p.m.k===S.mkt)&&p.r10*100>=S.hit-1e-6&&p.streak>=S.stk
     &&(!q||normName(p.name).includes(q)||normName(p.team).includes(q)||normName(p.opp).includes(q)))
     .sort((a,b)=>b.score-a.score||b.streak-a.streak);
 }
@@ -644,9 +657,9 @@ function startTicker(){
 
 /* ---------------- controls ---------------- */
 function renderControls(){
-  const n=l=>l==='all'?S.props.length:S.props.filter(p=>p.lg===l).length;
-  $('#lgChips').innerHTML=['all','nba','nfl'].map(l=>`<button class="chip" data-lg="${l}" aria-pressed="${S.lg===l}">${l==='all'?'All leagues':LGS[l].label}<span class="n">${n(l)}</span></button>`).join('');
-  const mk=[...new Map(S.props.filter(p=>S.lg==='all'||p.lg===S.lg).map(p=>[p.m.k,p.m.lb]))];
+  const n=l=>l==='all'?S.props.filter(inAll).length:S.props.filter(p=>p.lg===l).length;
+  $('#lgChips').innerHTML=['all','nba','nfl','cfb','cbb'].filter(l=>l==='all'||l==='nba'||l==='nfl'||n(l)).map(l=>`<button class="chip" data-lg="${l}" aria-pressed="${S.lg===l}">${l==='all'?'All leagues':LGS[l].label}<span class="n">${n(l)}</span></button>`).join('');
+  const mk=[...new Map(S.props.filter(p=>S.lg==='all'?inAll(p):p.lg===S.lg).map(p=>[p.m.k,p.m.lb]))];
   $('#mkt').innerHTML='<option value="">All</option>'+mk.map(([k,lb])=>`<option value="${k}"${S.mkt===k?' selected':''}>${esc(lb)}</option>`).join('');
   if(S.mkt&&!mk.some(([k])=>k===S.mkt)) S.mkt='';
   document.querySelectorAll('#sideSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.side===S.side));
@@ -673,17 +686,18 @@ $('#q').addEventListener('input',e=>{ S.q=e.target.value; S.shown=25; renderBoar
 async function load(){
   $('#upd').textContent='Loading…'; $('#err').innerHTML='';
   const f=n=>soft(getJSON(DATA+n+'.json'));
-  const [slate,nbaBox,nflBox,nbaDvp,nflDvp,inj,lines,picks,mp,kal]=await Promise.all([
-    loadSlate(),f('nba_box_cache'),f('nfl_box_cache'),f('nba_dvp'),f('nfl_dvp'),f('injuries'),f('lines'),f('picks'),f('moneyline_props'),soft(getJSON('data/kalshi.json'))]);
+  const [slate,nbaBox,nflBox,nbaDvp,nflDvp,inj,lines,picks,mp,kal,cfbBox,cbbBox,cfbDvp,cbbDvp]=await Promise.all([
+    loadSlate(),f('nba_box_cache'),f('nfl_box_cache'),f('nba_dvp'),f('nfl_dvp'),f('injuries'),f('lines'),f('picks'),f('moneyline_props'),soft(getJSON('data/kalshi.json')),
+    f('cfb_box_cache'),f('cbb_box_cache'),f('cfb_dvp'),f('cbb_dvp')]);
   const errs=[];
   S.slate=slate.length?slate:slateFromLines(lines,inj);
   if(!slate.length) errs.push('ESPN scoreboard didn\'t load, so the slate is built from your line history (no moneylines or live scores).');
   if(!nbaBox&&!nflBox) errs.push('Couldn\'t reach the Game Center data feed. Check that the dashboard site is up.');
   S.picks=picks; S.moves=buildMoves(lines);
   const book=Object.assign(bookProps(mp),kalshiProps(kal)); S.kal=kal;
-  const a=buildBoard('nba',nbaBox,nbaDvp,inj,S.slate,book), b=buildBoard('nfl',nflBox,nflDvp,inj,S.slate,book);
-  S.props=a.out.concat(b.out);
-  $('#tPlayers').textContent=(a.checked+b.checked).toLocaleString();
+  const R=[['nba',nbaBox,nbaDvp],['nfl',nflBox,nflDvp],['cfb',cfbBox,cfbDvp],['cbb',cbbBox,cbbDvp]].map(([lg,bx,dv])=>buildBoard(lg,bx,dv,inj,S.slate,book));
+  S.props=R.flatMap(r=>r.out);
+  $('#tPlayers').textContent=R.reduce((t,r)=>t+r.checked,0).toLocaleString();
   $('#tProps').textContent=S.props.length.toLocaleString();
   $('#tGames').textContent=S.slate.filter(g=>g.state!=='post').length;
   $('#tLines').textContent=Object.keys(S.moves.by).length;
