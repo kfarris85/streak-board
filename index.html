@@ -130,6 +130,17 @@ section{padding:18px 0 6px}
 .pk .ln.over i{color:var(--good)} .pk .ln.under i{color:var(--purple)}
 .ol{width:14px;height:14px;object-fit:contain;vertical-align:-3px;margin-right:2px}
 .alts.in-card{padding-left:0}
+.lv{color:var(--live);font-weight:700}
+.lvt{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(40px,1fr) auto;gap:8px;align-items:center;margin-left:36px;padding:5px 8px;border-radius:6px;background:var(--panel2);font-size:12.5px}
+.card .lvt{margin-left:0}
+.lvt .lvv{white-space:nowrap;color:var(--live);font-weight:600}
+.lvt .lvv b{font:700 14px var(--f-mono);color:var(--ink)}
+.lvt .lvb{position:relative;height:6px;border-radius:3px;background:var(--line)}
+.lvt .lvb i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--accent)}
+.lvt .lvb em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);margin-left:-1px}
+.lvt .lvs{font-weight:700;white-space:nowrap}
+.lvt.ok .lvs,.lvt.ok-soft .lvs{color:var(--good)} .lvt.no .lvs{color:var(--bad)}
+.lvt.ok .lvb i{background:var(--good)} .lvt.no .lvb i{background:var(--bad)}
 .alts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;padding-left:36px}
 .alt{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 9px;font:600 11.5px var(--f-body);color:var(--ink);white-space:nowrap}
 .alt b{font:700 11px var(--f-mono);color:var(--muted);margin-left:4px}
@@ -145,7 +156,8 @@ section{padding:18px 0 6px}
 .stk{font:700 10px/1 var(--f-body);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);white-space:nowrap}
 @media (max-width:720px){
   .bh{display:none}
-  .br{grid-template-columns:26px minmax(0,1fr) auto;grid-template-areas:"rk pl hit" "rk pk od" "rk form form" "rk alts alts";row-gap:6px}
+  .br{grid-template-columns:26px minmax(0,1fr) auto;grid-template-areas:"rk pl hit" "rk pk od" "rk form form" "rk lvt lvt" "rk alts alts";row-gap:6px}
+  .br .lvt{grid-area:lvt;margin-left:0}
   .br .alts{grid-area:alts;padding-left:0}
   .br .rk{grid-area:rk;align-self:start;padding-top:2px}
   .br .pl{grid-area:pl} .br .pk{grid-area:pk} .br .od{grid-area:od;text-align:right} .br .hit{grid-area:hit;text-align:right} .br .form{grid-area:form;flex-direction:row;align-items:center;justify-content:space-between}
@@ -484,10 +496,14 @@ function buildBoard(lg,box,dvp,inj,slate,book){
   const out=[]; if(!box||!box.games) return {out,checked:0};
   const now=Date.now();
   // which teams play next: day sports = today's games not started (else tomorrow's); NFL = this week
-  const pre=slate.filter(g=>g.lg===lg&&g.state==='pre');
-  let games=pre;
-  if(BBL(lg)){ const d0=ymd(new Date()); const today=pre.filter(g=>ymd(g.date)===d0); games=today.length?today:pre.filter(g=>ymd(g.date)===ymd(new Date(now+86400e3))); }
-  else games=pre.filter(g=>g.date-now<8*86400e3);
+  // games that have started stay on the board (live tracker), finals until the day is over
+  const mine=slate.filter(g=>g.lg===lg), pre=mine.filter(g=>g.state==='pre'), d0=ymd(new Date());
+  const started=mine.filter(g=>g.state!=='pre'&&(BBL(lg)?ymd(g.date)===d0:now-g.date<14*3600e3));
+  let games;
+  if(BBL(lg)){ const today=pre.filter(g=>ymd(g.date)===d0);
+    games=today.concat(started);
+    if(!today.length&&!started.some(g=>g.state==='in')) games=games.concat(pre.filter(g=>ymd(g.date)===ymd(new Date(now+86400e3)))); }
+  else games=pre.filter(g=>g.date-now<8*86400e3).concat(started);
   const nextFor={}; for(const g of games){ nextFor[g.home.id]={g,opp:g.away,home:true,me:g.home}; nextFor[g.away.id]={g,opp:g.home,home:false,me:g.away}; }
   if(!Object.keys(nextFor).length) return {out,checked:0};
   const abbr={}; for(const g of slate) {abbr[g.home.id]=g.home.abbr;abbr[g.away.id]=g.away.abbr;}
@@ -568,10 +584,67 @@ function filtered(){
   const q=normName(S.q);
   return S.props.filter(p=>(S.lg==='all'?inAll(p):p.lg===S.lg)&&!(S.noChalk&&isChalk(p))&&(S.side==='both'||p.side===S.side)&&(!S.mkt||p.m.k===S.mkt)&&p.r10*100>=S.hit-1e-6&&p.streak>=S.stk
     &&(!q||normName(p.name).includes(q)||normName(p.team).includes(q)||normName(p.opp).includes(q)))
-    .sort((a,b)=>b.score-a.score||b.streak-a.streak);
+    .sort((a,b)=>(a.game.state==='post')-(b.game.state==='post')||b.score-a.score||b.streak-a.streak);
 }
 const sideTxt=p=>(p.side==='over'?'o':'u')+p.line;
 const oddsCell=p=>p.price!=null?`<b>${amTxt(p.price)}</b><small>${esc(p.book)} · fair ${amTxt(p.fair)}</small>`:`<b style="color:var(--muted)">${amTxt(p.fair)}</b><small>fair odds</small>`;
+/* ---------------- live prop tracker ---------------- */
+// While a game is on, rows show his live number vs the line, from ESPN's box score (polled every 75s).
+S.live={}; S.liveTry={};
+function parseLiveBox(lg,js){
+  const rows={};
+  for(const b of ((js.boxscore||{}).players)||[]){
+    if(BBL(lg)){
+      const st=(b.statistics||[])[0]||{}, ix={}; (st.keys||[]).forEach((k,i)=>ix[k]=i);
+      for(const a of st.athletes||[]){ const id=String((a.athlete||{}).id||''), x=a.stats||[]; if(!id||!x.length) continue;
+        const g=k=>ix[k]!=null?parseFloat(String(x[ix[k]]).split('-')[0])||0:0;
+        rows[id]=[id,'',g('minutes'),g('points'),g('rebounds'),g('assists'),g('threePointFieldGoalsMade-threePointFieldGoalsAttempted'),g('steals'),g('blocks')]; }
+    } else {
+      for(const c of b.statistics||[]){ if(!['passing','rushing','receiving'].includes(c.name)) continue; const ix={}; (c.keys||[]).forEach((k,i)=>ix[k]=i);
+        for(const a of c.athletes||[]){ const id=String((a.athlete||{}).id||''), x=a.stats||[]; if(!id) continue;
+          const r=rows[id]||(rows[id]=[id,'',0,0,0,0,0,0,0,0,0,0]); const g=k=>ix[k]!=null?parseFloat(String(x[ix[k]]).split('/')[0])||0:0;
+          if(c.name==='passing'){ r[2]+=g('completions/passingAttempts'); r[3]+=g('passingYards'); r[4]+=g('passingTouchdowns'); }
+          else if(c.name==='rushing'){ r[5]+=g('rushingAttempts'); r[6]+=g('rushingYards'); r[7]+=g('rushingTouchdowns'); }
+          else { r[8]+=g('receptions'); r[9]+=g('receivingYards'); r[10]+=g('receivingTouchdowns'); r[11]+=g('receivingTargets'); } } }
+    }
+  }
+  return rows;
+}
+let livePolling=false;
+async function pollLive(){
+  if(livePolling||document.hidden||location.hash==='#slate'||location.hash==='#record') return;
+  // only games for the rows on screen: up to 10 games per pass keeps it light on cell data
+  const want=new Map();
+  for(const p of filtered().slice(0,S.shown*3)){ const g=p.game, k=p.lg+g.id, c=S.live[k];
+    if(g.state==='in'||(g.state==='post'&&!(c&&c.final))) want.set(k,{lg:p.lg,g}); if(want.size>=10) break; }
+  if(!want.size) return;
+  livePolling=true;
+  try{
+    await Promise.all([...want].map(async([k,{lg,g}])=>{ S.liveTry[k]=Date.now();
+      const url=ESPN_FIX?ESPN+'summary_'+g.id+'.json':ESPN+LGS[lg].path+'/summary?event='+g.id;
+      const js=await soft(getJSON(url)); if(!js) return;
+      S.live[k]={rows:parseLiveBox(lg,js),at:Date.now(),final:g.state==='post'};
+    }));
+  } finally { livePolling=false; }
+  renderBoard();
+}
+setInterval(pollLive,75e3);
+function liveOf(p){
+  const c=S.live[p.lg+p.game.id]; if(!c||p.game.state==='pre') return null;
+  const row=c.rows[p.pid]; const v=row?p.m.f(row):0; const fin=p.game.state==='post';
+  const over=p.side==='over', hit=over?v>p.line:v<p.line, done=over?v>p.line:v>p.line; // over cashes early; under busts early
+  return {v,fin,hit,done,played:!!row};
+}
+const liveH=p=>{ const L=liveOf(p); if(!L) return '';
+  const unit=p.m.lb.replace(/^Anytime TD$/,'TD');
+  const need=Math.max(0,Math.floor(p.line)+1-L.v);
+  let st, cls;
+  if(L.fin){ st=!L.played?'Did not play':L.hit?'✓ Hit':'✗ Missed'; cls=!L.played?'':L.hit?'ok':'no'; }
+  else if(!L.played){ st='not in yet'; cls=''; }
+  else if(p.side==='over'){ st=L.hit?'✓ Cashed':`needs ${need} more`; cls=L.hit?'ok':''; }
+  else { st=L.done?'✗ Over the line':`room for ${Math.floor(p.line)-L.v}`; cls=L.done?'no':'ok-soft'; }
+  const pctW=Math.min(100,Math.round(100*L.v/Math.max(p.line,.5)));
+  return `<div class="lvt ${cls}"><span class="lvv">${L.fin?'Final':'● Live'} · <b>${L.v}</b> ${esc(unit)}</span><span class="lvb"><i style="width:${pctW}%"></i><em style="left:${Math.min(100,Math.round(100*p.line/Math.max(p.line,.5)))}%"></em></span><span class="lvs">${st}</span></div>`; };
 const dotsH=p=>`<div class="dots" title="Last ${p.dots.length}, oldest first">${p.dots.map(h=>`<i class="dot${h?' h':''}"></i>`).join('')}</div>`;
 const matchTag=p=>{ if(p.rank==null) return ''; const n=p.rankN||30, soft=p.rank>n*.66, hard=p.rank<=n*.33; const good=p.side==='over'?soft:hard, bad=p.side==='over'?hard:soft;
   return `<span class="tag" style="background:var(--${good?'good':bad?'bad':'panel2'}-soft,var(--panel2));color:var(--${good?'good':bad?'bad':'muted'})">${esc(p.opp)} D #${p.rank}</span>`; };
@@ -619,7 +692,7 @@ function renderBoard(){
   if(!S.props.length){ out.innerHTML=`<div class="board empty">No games ahead with box-score data yet. The board fills in once tonight's games are on ESPN's schedule.</div>`; return; }
   if(!list.length){ out.innerHTML=`<div class="board empty">Nothing clears these filters. Try a lower hit rate or streak.</div>`; return; }
   const shown=list.slice(0,S.shown);
-  const meta=p=>`<span class="tag lg">${LGS[p.lg].label}</span> ${esc(p.team)} ${p.home?'vs':'@'} ${p.oppLogo?`<img class="ol" src="${esc(p.oppLogo)}" alt="" loading="lazy">`:''}${esc(p.oppName||p.opp)} · ${esc(tFmt(p.game.date))}${/quest|prob|day/i.test(p.inj)?` <span class="tag q">${esc(p.inj[0])}</span>`:''}`;
+  const meta=p=>`<span class="tag lg">${LGS[p.lg].label}</span> ${esc(p.team)} ${p.home?'vs':'@'} ${p.oppLogo?`<img class="ol" src="${esc(p.oppLogo)}" alt="" loading="lazy">`:''}${esc(p.oppName||p.opp)} · ${p.game.state==='in'?`<span class="lv">● ${esc(p.game.detail||'Live')}</span>`:p.game.state==='post'?esc(p.game.detail||'Final'):esc(tFmt(p.game.date))}${/quest|prob|day/i.test(p.inj)?` <span class="tag q">${esc(p.inj[0])}</span>`:''}`;
   const lnTag=p=>(p.gap?'<span class="tag q">role?</span> ':'')+(p.book?`<span class="tag bk">${esc(p.book)}</span>`:'<span class="tag est">est. line</span>');
   const lnH=p=>`<div class="ln ${p.side}"><i>${p.side==='over'?'▲':'▼'}</i>${p.side==='over'?'Over':'Under'} ${p.line}</div>`;
   const altsH=(p,cls)=>{ const g=byP.get(p.lg+p.pid); if(g.length<2) return '';
@@ -635,7 +708,7 @@ function renderBoard(){
         <div class="od">${oddsCell(p)}</div>
         <div class="hit"><b>${pct(p.r10)}</b><small>HIT L10</small></div>
         <div class="form">${dotsH(p)}<span class="stk">${p.streak>=2?'🔥 '+p.streak+' straight':'—'}</span>${matchTag(p)}</div>
-        ${altsH(p)}
+        ${liveH(p)}${altsH(p)}
       </div>${op?detail(p):''}`; });
     h+='</div>';
   } else {
@@ -645,9 +718,11 @@ function renderBoard(){
         <div class="top"><div class="pl"><b>${String(i+1).padStart(2,'0')} · ${esc(p.name)}</b><small>${meta(p)}</small></div><div class="hit" style="text-align:right"><b>${pct(p.r10)}</b><small>HIT L10</small></div></div>
         <div class="big"><div class="pk"><div class="mk">${esc(p.m.lb)} ${lnTag(p)}</div>${lnH(p)}</div><div class="od" style="text-align:right">${oddsCell(p)}</div></div>
         <div class="form" style="flex-direction:row;justify-content:space-between;align-items:center">${dotsH(p)}<span class="stk">${p.streak>=2?'🔥 '+p.streak+' straight':''}</span>${matchTag(p)}</div>
-        ${altsH(p,'in-card')}${op?detail(p):''}</div>`; });
+        ${liveH(p)}${altsH(p,'in-card')}${op?detail(p):''}</div>`; });
     h+='</div>';
   }
+  // a filter change can bring live games on screen that haven't been fetched yet
+  if(list.slice(0,S.shown).some(p=>p.game.state!=='pre'&&!S.live[p.lg+p.game.id]&&Date.now()-(S.liveTry[p.lg+p.game.id]||0)>60e3)) setTimeout(pollLive,50);
   if(list.length>S.shown) h+=`<div class="more"><button class="btn" id="moreBtn">Show ${Math.min(25,list.length-S.shown)} more players (${list.length-S.shown} left)</button></div>`;
   out.innerHTML=h;
 }
@@ -817,7 +892,7 @@ function rebuild(){
   S.props=R.flatMap(r=>r.out);
   $('#tPlayers').textContent=R.reduce((t,r)=>t+r.checked,0).toLocaleString();
   $('#tProps').textContent=S.props.length.toLocaleString();
-  renderControls(); renderBoard(); renderTicker();
+  renderControls(); renderBoard(); renderTicker(); pollLive();
 }
 async function load(){
   $('#upd').textContent='Loading…'; $('#err').innerHTML='';
@@ -845,6 +920,7 @@ function route(){
   document.querySelectorAll('[data-nav]').forEach(a=>{ if(a.dataset.nav===pg) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   document.title={slate:'The Slate · Streak Board',record:'Track Record · Streak Board'}[pg]||'Streak Board';
   if(pg==='record') loadRecord();
+  if(pg==='board'&&S.props.length) pollLive();
 }
 addEventListener('hashchange',()=>{ route(); scrollTo(0,0); });
 route();
@@ -862,7 +938,7 @@ setInterval(async()=>{
   if(!got.length) return;
   const by=new Map(got.map(g=>[g.lg+g.id,g]));
   for(const g of S.slate){ const n=by.get(g.lg+g.id); if(n){ g.state=n.state; g.detail=n.detail; g.home.score=n.home.score; g.away.score=n.away.score; } }
-  S.scoresAt=Date.now(); renderSlate(); stampUpd();
+  S.scoresAt=Date.now(); renderSlate(); stampUpd(); renderBoard();
 },60e3);
 setInterval(()=>{ if(!document.hidden) stampUpd(); },60e3);
 if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
