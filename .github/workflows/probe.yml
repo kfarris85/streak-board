@@ -20,7 +20,7 @@ jobs:
           with sync_playwright() as p:
               b=p.chromium.launch(); pg=b.new_page(viewport={'width':400,'height':900},service_workers='block')
               pg.route('https://site.api.espn.com/**',espn)
-              pg.goto('https://kfarris85.github.io/streak-board/?v=probe3'); pg.wait_for_timeout(20000)
+              pg.goto('https://kfarris85.github.io/streak-board/?v=probe4'); pg.wait_for_timeout(20000)
               print('CHIPS', pg.inner_text('#lgChips').replace('\n',' '))
               print('CNT', pg.inner_text('#cnt'))
               b2=pg.query_selector('#lgChips [data-lg="cbb"]')
