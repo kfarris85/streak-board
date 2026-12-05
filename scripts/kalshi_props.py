@@ -75,16 +75,18 @@ def market_key(title):
     return None
 
 def series_list():
-    found = []
+    found, college_seen = [], []
     try:
         js = get("/series?category=Sports")
         for s in js.get("series") or []:
             tk, title = s.get("ticker") or "", s.get("title") or ""
             lg = league_of(tk)
+            if lg in ("cbb", "cfb") and not PER_GAME.match(tk.upper()): college_seen.append(tk)
             # single-game player props only: no season/career/ladder/escalator/first-TD/team/fantasy series
             if not lg or not PER_GAME.match(tk.upper()) or SKIP.search(title): continue
             k = market_key(title)
             if k: found.append((tk, lg, k, title))
+        log("college series on Kalshi (not single-game player props):", " ".join(sorted(college_seen)[:60]) or "none")
     except Exception as e:
         log("series lookup failed:", e)
     if not found:
