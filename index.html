@@ -131,6 +131,24 @@ section{padding:18px 0 6px}
 .pk .ln.over i{color:var(--good)} .pk .ln.under i{color:var(--purple)}
 .ol{width:14px;height:14px;object-fit:contain;vertical-align:-3px;margin-right:2px}
 .alts.in-card{padding-left:0}
+.star{border:0;background:none;font-size:19px;line-height:1;padding:0 4px 0 0;cursor:pointer;color:var(--muted);vertical-align:-2px}
+.star[aria-pressed="true"]{color:var(--accent)}
+.myn{display:inline-block;min-width:16px;margin-left:4px;padding:1px 5px;border-radius:999px;background:var(--accent);color:#fff;font:700 10.5px/1.3 var(--f-body);text-align:center}
+.myn:empty{display:none}
+.mpsum{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.mpsum .pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600}
+.mpg{margin:14px 0 6px;font:700 11px/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.mpl{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.mp{display:grid;grid-template-columns:62px minmax(0,1fr) auto 28px;gap:8px;align-items:center;padding:9px 10px;border-bottom:1px solid var(--line)}
+.mp:last-child{border-bottom:0}
+.mp .st{font:700 11px/1.25 var(--f-body);text-align:center;border-radius:6px;padding:4px 2px;background:var(--panel2);color:var(--muted)}
+.mp .st.live{background:var(--bad-soft);color:var(--live)} .mp .st.hit{background:var(--good-soft);color:var(--good)} .mp .st.miss{background:var(--bad-soft);color:var(--bad)}
+.mp .who{min-width:0} .mp .who b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp .who small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp .ln2{text-align:right;font:700 14px var(--f-mono);white-space:nowrap} .mp .ln2 small{display:block;font:500 11px var(--f-body);color:var(--muted)}
+.mp .x{border:0;background:none;color:var(--muted);font-size:16px;cursor:pointer;padding:4px}
+.mp .lvt{grid-column:1/-1;margin-left:0}
+.mp .note{grid-column:2/-1;font-size:11.5px;color:var(--warn);margin-top:-4px}
 .lv{color:var(--live);font-weight:700}
 .tag.mdl{background:var(--good-soft,var(--panel2));color:var(--good);font-weight:700}
 .tag.mdlx{background:var(--panel2);color:var(--muted)}
@@ -253,7 +271,7 @@ footer p{margin:4px 0}
       <h1>Streak<span>Board</span></h1>
       <div class="upd"><span class="t" id="upd">Loading…</span><button class="btn" id="refresh">Refresh</button></div>
     </div>
-    <nav class="nav"><a href="#board" data-nav="board">Board</a><a href="#slate" data-nav="slate">Slate</a><a href="#record" data-nav="record">Record</a><a href="https://kfarris85.github.io/dashboard/">Game Center&nbsp;↗</a></nav>
+    <nav class="nav"><a href="#board" data-nav="board">Board</a><a href="#slate" data-nav="slate">Slate</a><a href="#picks" data-nav="picks">★ Picks<span class="myn" id="myN"></span></a><a href="#record" data-nav="record">Record</a><a href="https://kfarris85.github.io/dashboard/" title="Game Center">Dash&nbsp;↗</a></nav>
   </div>
 </header>
 <div class="ticker" id="ticker" hidden><div class="track" id="track"></div></div>
@@ -292,6 +310,11 @@ footer p{margin:4px 0}
       <p>Moneyline, spread and total from ESPN (DraftKings), how far the line has moved since it opened, and your model's side.</p></div></div>
     <div class="chips" id="slChips" style="margin-bottom:10px"></div>
     <div class="slate" id="slateOut"></div>
+  </section>
+  <section id="picks" data-page="picks" hidden>
+    <div class="sh"><div><div class="eyebrow">Your list</div><h3>My Picks</h3>
+      <p>Tap ☆ on any board row to add it here. Live numbers update during games, finals grade themselves. Saved on this phone/browser only.</p></div></div>
+    <div id="myOut"></div>
   </section>
   <section id="record" data-page="record" hidden>
     <div class="sh"><div><div class="eyebrow">How the board has done</div><h3>Track Record</h3>
@@ -670,7 +693,9 @@ async function pollLive(){
   if(livePolling||document.hidden||location.hash==='#slate'||location.hash==='#record') return;
   // only games for the rows on screen: up to 8 games per pass (ESPN box scores are ~100 KB each over the wire)
   const want=new Map();
-  for(const p of filtered().slice(0,S.shown*3)){ const g=p.game, k=p.lg+g.id, c=S.live[k];
+  for(const x of S.my){ if(x.res) continue; const g=myGame(x); if(!g||g.stub) continue; const k=x.lg+g.id, c=S.live[k];
+    if(g.state==='in'||(g.state==='post'&&!(c&&c.final))) want.set(k,{lg:x.lg,g}); if(want.size>=8) break; }
+  for(const p of (location.hash==='#picks'?[]:filtered().slice(0,S.shown*3))){ const g=p.game, k=p.lg+g.id, c=S.live[k];
     if(g.state==='in'||(g.state==='post'&&!(c&&c.final))) want.set(k,{lg:p.lg,g}); if(want.size>=8) break; }
   if(!want.size) return;
   livePolling=true;
@@ -681,7 +706,7 @@ async function pollLive(){
       S.live[k]={rows:parseLiveBox(lg,js),at:Date.now(),final:g.state==='post'};
     }));
   } finally { livePolling=false; }
-  renderBoard();
+  renderBoard(); if(location.hash==='#picks') renderMy();
 }
 setInterval(pollLive,90e3);
 function liveOf(p){
@@ -761,7 +786,7 @@ function renderBoard(){
     shown.forEach((p,i)=>{ const k=key(p), op=S.open===k;
       h+=`<div class="br${op?' open':''}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
         <span class="rk">${String(i+1).padStart(2,'0')}</span>
-        <div class="pl"><b>${esc(p.name)}</b><small>${meta(p)}</small></div>
+        <div class="pl"><b>${starH(p)}${esc(p.name)}</b><small>${meta(p)}</small></div>
         <div class="pk"><div class="mk">${esc(p.m.lb)} ${lnTag(p)}</div>${lnH(p)}</div>
         <div class="od">${oddsCell(p)}</div>
         <div class="hit"><b>${pct(p.r10)}</b><small>HIT L10</small></div>
@@ -773,7 +798,7 @@ function renderBoard(){
     h='<div class="cards">';
     shown.forEach((p,i)=>{ const k=key(p), op=S.open===k;
       h+=`<div class="card${op?' open':''}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
-        <div class="top"><div class="pl"><b>${String(i+1).padStart(2,'0')} · ${esc(p.name)}</b><small>${meta(p)}</small></div><div class="hit" style="text-align:right"><b>${pct(p.r10)}</b><small>HIT L10</small></div></div>
+        <div class="top"><div class="pl"><b>${starH(p)}${String(i+1).padStart(2,'0')} · ${esc(p.name)}</b><small>${meta(p)}</small></div><div class="hit" style="text-align:right"><b>${pct(p.r10)}</b><small>HIT L10</small></div></div>
         <div class="big"><div class="pk"><div class="mk">${esc(p.m.lb)} ${lnTag(p)}</div>${lnH(p)}</div><div class="od" style="text-align:right">${oddsCell(p)}</div></div>
         <div class="form" style="flex-direction:row;justify-content:space-between;align-items:center">${dotsH(p)}<span class="stk">${p.streak>=2?'🔥 '+p.streak+' straight':''}</span>${matchTag(p)}</div>
         ${liveH(p)}${altsH(p,'in-card')}${op?detail(p):''}</div>`; });
@@ -784,6 +809,80 @@ function renderBoard(){
   if(list.length>S.shown) h+=`<div class="more"><button class="btn" id="moreBtn">Show ${Math.min(25,list.length-S.shown)} more players (${list.length-S.shown} left)</button></div>`;
   out.innerHTML=h;
 }
+
+/* ---------------- My Picks ---------------- */
+// Props Kyle stars on the board, kept in this browser (localStorage). Live numbers come from the same
+// ESPN box-score poll as the board; finals grade themselves, or from the daily box scores if the page was closed.
+S.my=[]; try{ S.my=JSON.parse(store.get('my')||'[]')||[]; }catch(e){ S.my=[]; }
+const myKey=p=>[p.lg,p.game.id,p.pid,p.m.k,p.side].join('|');
+const saveMy=()=>{ store.set('my',JSON.stringify(S.my.slice(0,400))); updMyBadge(); };
+const isMine=p=>S.my.some(x=>x.k===myKey(p));
+const starH=p=>{ const on=isMine(p); return `<button class="star" type="button" data-star="${esc(myKey(p))}" aria-pressed="${on}" aria-label="${on?'Remove from':'Add to'} My Picks">${on?'★':'☆'}</button>`; };
+function updMyBadge(){ const n=S.my.filter(x=>!x.res).length, el=$('#myN'); if(el) el.textContent=n||''; }
+function toggleMine(p){
+  const k=myKey(p), i=S.my.findIndex(x=>x.k===k);
+  if(i>=0) S.my.splice(i,1);
+  else S.my.unshift({k,lg:p.lg,gid:p.game.id,pid:p.pid,name:p.name,team:p.team,opp:p.oppName||p.opp,home:p.home,t:p.game.date.toISOString(),
+    mk:p.m.k,mkl:p.m.lb,side:p.side,line:p.line,book:p.book,price:p.price,fair:p.fair,r10:p.r10,streak:p.streak,saved:Date.now(),res:null,val:null});
+  saveMy();
+}
+function myGame(x){
+  const g=S.slate.find(g=>g.lg===x.lg&&g.id===String(x.gid)); if(g) return g;
+  const t=new Date(x.t); return {id:String(x.gid),lg:x.lg,date:t,state:x.res||Date.now()-t>5*3600e3?'post':Date.now()>t?'in':'pre',detail:'',stub:true};
+}
+function gradeMine(){
+  let changed=false; const need=new Set();
+  for(const x of S.my){
+    if(x.res) continue;
+    const g=myGame(x), M=(MK[x.lg]||[]).find(m=>m.k===x.mk); if(!M) continue;
+    const ps={lg:x.lg,pid:x.pid,game:g,m:M,side:x.side,line:x.line};
+    const L=!g.stub&&liveOf(ps);
+    let v=null, played=null;
+    if(L&&L.fin){ v=L.v; played=L.played; }
+    else if(g.state==='post'&&Date.now()-new Date(x.t)>4*3600e3){   // page was closed at the final: use the daily box scores
+      const B=BX[x.lg]; if(!B){ need.add(x.lg); continue; }
+      const G=B.box&&B.box.games&&B.box.games[x.gid]; if(!G){ if(Date.now()-new Date(x.t)>3*86400e3){ x.res='void'; x.why='no box score'; changed=true; } continue; }
+      const row=Object.values(G.t||{}).flatMap(T=>T.p||[]).find(r=>String(r[0])===String(x.pid));
+      played=!!row; if(row) v=M.f(row.map((y,i)=>i<2?y:(+y||0)));
+    } else continue;
+    x.val=v; x.res=!played?'void':v===x.line?'push':((x.side==='over'?v>x.line:v<x.line)?'hit':'miss'); if(!played) x.why='did not play';
+    changed=true;
+  }
+  if(changed) saveMy();
+  need.forEach(lg=>box(lg).then(()=>{ if(location.hash==='#picks') renderMy(); }));
+}
+function renderMy(){
+  gradeMine();
+  const out=$('#myOut'); if(!out) return;
+  if(!S.my.length){ out.innerHTML='<div class="board empty">No picks yet. Tap ☆ next to a player on the Board to track that prop here.</div>'; return; }
+  const now=Date.now(), am=v=>v==null?'':(v>0?'+':'')+Math.round(v);
+  const done=S.my.filter(x=>x.res), dec=done.filter(x=>x.res==='hit'||x.res==='miss'), hits=dec.filter(x=>x.res==='hit').length;
+  const open=S.my.filter(x=>!x.res).map(x=>({x,g:myGame(x)}));
+  const live=open.filter(o=>o.g.state==='in'||(o.g.state==='post')), up=open.filter(o=>o.g.state==='pre').sort((a,b)=>a.g.date-b.g.date);
+  const row=(x,g)=>{
+    const M=(MK[x.lg]||[]).find(m=>m.k===x.mk), ps=M?{lg:x.lg,pid:x.pid,game:g,m:M,side:x.side,line:x.line}:null;
+    const cur=S.props.find(q=>q.lg===x.lg&&q.game.id===String(x.gid)&&q.pid===x.pid&&q.m.k===x.mk&&q.side===x.side);
+    let st, cls='';
+    if(x.res){ st=x.res==='hit'?'✓ HIT':x.res==='miss'?'✗ MISS':x.res==='push'?'PUSH':'VOID'; cls=x.res==='hit'?'hit':x.res==='miss'?'miss':''; }
+    else if(g.state==='in'){ st='● '+(g.detail||'LIVE'); cls='live'; }
+    else if(g.state==='post'){ st='Final<br>grading'; }
+    else st=tFmt(g.date).replace(' ','<br>');
+    const note=cur&&!x.res&&cur.line!==x.line?`<div class="note">Line now ${x.side==='over'?'o':'u'}${cur.line}${cur.price!=null?` (${esc(cur.book)} ${am(cur.price)})`:''}</div>`:'';
+    return `<div class="mp"><div class="st ${cls}">${st}</div>
+      <div class="who"><b>${esc(x.name)}</b><small>${esc(LGS[x.lg]?LGS[x.lg].label:x.lg)} · ${esc(x.team)} ${x.home?'vs':'@'} ${esc(x.opp)} · ${esc(x.mkl)}</small></div>
+      <div class="ln2">${x.side==='over'?'o':'u'}${x.line}${x.res&&x.val!=null?` → ${x.val}`:''}<small>${x.price!=null?`${esc(x.book||'')} ${am(x.price)}`:`fair ${am(x.fair)}`} · ${pct(x.r10)} L10</small></div>
+      <button class="x" type="button" data-unstar="${esc(x.k)}" aria-label="Remove">✕</button>
+      ${ps&&!x.res&&!g.stub?liveH(ps):''}${note}</div>`;
+  };
+  let h=`<div class="mpsum"><span class="pill">${live.length} live</span><span class="pill">${up.length} upcoming</span><span class="pill">Record ${hits}–${dec.length-hits}${dec.length?` · ${Math.round(100*hits/dec.length)}%`:''}</span>${done.length?'<button class="chip" id="myClear" type="button">Clear finished</button>':''}</div>`;
+  if(live.length) h+=`<div class="mpg">Live now</div><div class="mpl">${live.map(o=>row(o.x,o.g)).join('')}</div>`;
+  if(up.length) h+=`<div class="mpg">Upcoming</div><div class="mpl">${up.map(o=>row(o.x,o.g)).join('')}</div>`;
+  const recent=done.filter(x=>now-new Date(x.t)<2*86400e3), older=done.filter(x=>now-new Date(x.t)>=2*86400e3);
+  if(recent.length) h+=`<div class="mpg">Final</div><div class="mpl">${recent.map(x=>row(x,myGame(x))).join('')}</div>`;
+  if(older.length) h+=`<details style="margin-top:12px"><summary class="mpg" style="cursor:pointer">History (${older.length})</summary><div class="mpl">${older.sort((a,b)=>new Date(b.t)-new Date(a.t)).map(x=>row(x,myGame(x))).join('')}</div></details>`;
+  out.innerHTML=h;
+}
+updMyBadge();
 
 /* ---------------- render: slate ---------------- */
 function renderSlate(){
@@ -910,6 +1009,9 @@ function renderControls(){
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,[data-k]'); if(!t) return;
+  if(t.dataset.star){ e.stopPropagation(); const p=S.props.find(q=>myKey(q)===t.dataset.star); if(p) toggleMine(p); renderBoard(); return; }
+  if(t.dataset.unstar){ S.my=S.my.filter(x=>x.k!==t.dataset.unstar); saveMy(); renderMy(); return; }
+  if(t.id==='myClear'){ S.my=S.my.filter(x=>!x.res); saveMy(); renderMy(); return; }
   if(t.dataset.lg){ S.lg=t.dataset.lg; store.set('lg',S.lg); S.shown=25; renderControls(); renderBoard(); return; }
   if(t.dataset.rc){ S.rcRange=t.dataset.rc; store.set('rcRange',S.rcRange); renderRecord(); return; }
   if(t.dataset.sl){ S.slLg=t.dataset.sl; store.set('slLg',S.slLg); renderSlate(); return; }
@@ -952,7 +1054,7 @@ function rebuild(){
   S.props=R.flatMap(r=>r.out); applyModel(S.props);
   $('#tPlayers').textContent=R.reduce((t,r)=>t+r.checked,0).toLocaleString();
   $('#tProps').textContent=S.props.length.toLocaleString();
-  renderControls(); renderBoard(); renderTicker(); pollLive();
+  renderControls(); renderBoard(); renderTicker(); updMyBadge(); if(location.hash==='#picks') renderMy(); pollLive();
 }
 async function load(){
   $('#upd').textContent='Loading…'; $('#err').innerHTML='';
@@ -976,10 +1078,11 @@ async function load(){
 }
 // Board and Slate are separate pages (#board / #slate), so the slate isn't buried under the board.
 function route(){
-  const pg={'#slate':'slate','#record':'record'}[location.hash]||'board';
+  const pg={'#slate':'slate','#record':'record','#picks':'picks'}[location.hash]||'board';
   document.querySelectorAll('[data-page]').forEach(el=>el.hidden=el.dataset.page!==pg);
   document.querySelectorAll('[data-nav]').forEach(a=>{ if(a.dataset.nav===pg) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
-  document.title={slate:'The Slate · Streak Board',record:'Track Record · Streak Board'}[pg]||'Streak Board';
+  document.title={slate:'The Slate · Streak Board',record:'Track Record · Streak Board',picks:'My Picks · Streak Board'}[pg]||'Streak Board';
+  if(pg==='picks'){ renderMy(); pollLive(); }
   if(pg==='record') loadRecord();
   if(pg==='board'&&S.props.length) pollLive();
 }
