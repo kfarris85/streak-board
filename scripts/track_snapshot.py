@@ -1,6 +1,10 @@
 """Log today's Streak Board (workflow "Track record").
 
     python3 scripts/track_snapshot.py <out.json> [site_url]
+    python3 scripts/track_snapshot.py --export <top_props.json> [site_url]
+
+--export (workflow "Board export", every 2 hours): the top 3 players (lead prop, default filters)
+for every game not yet final, keyed "<league>|<ESPN game id>", for the dashboard's game cards.
 
 Opens the live Streak Board in a headless browser with the default filters (hit L10 >= 70%,
 streak >= 3, heavy chalk hidden), and writes the top 25 players (his lead prop) for All leagues
@@ -10,8 +14,10 @@ GitHub's servers, so ESPN calls are fetched server-side and handed to the page.
 import sys, json, urllib.request
 from playwright.sync_api import sync_playwright
 
-OUT = sys.argv[1]
-SITE = sys.argv[2] if len(sys.argv) > 2 else "https://kfarris85.github.io/streak-board/"
+EXPORT = sys.argv[1] == "--export"
+ARGS = sys.argv[2:] if EXPORT else sys.argv[1:]
+OUT = ARGS[0]
+SITE = ARGS[1] if len(ARGS) > 1 else "https://kfarris85.github.io/streak-board/"
 
 def espn(route):
     try:
@@ -24,7 +30,7 @@ def espn(route):
 PICK = """() => {
   const now = Date.now(), recs = {};
   Object.assign(S, {hit: 70, stk: 3, side: 'both', mkt: '', q: '', noChalk: true});
-  for (const lg of ['all', 'nba', 'nfl', 'cfb', 'cbb']) {
+  for (const lg of ['all', 'nba', 'nfl', 'nhl', 'cfb', 'cbb']) {
     S.lg = lg; const seen = new Set(), leads = [];
     for (const p of filtered()) { const k = p.lg + p.pid; if (seen.has(k)) continue; seen.add(k);
       if (p.game.state === 'pre' && p.game.date > now && p.game.date - now < 26 * 3600e3) leads.push(p); }
@@ -33,11 +39,28 @@ PICK = """() => {
       const r = recs[k] || (recs[k] = {k, d: ymd(p.game.date), t: p.game.date.toISOString(), lg: p.lg, gid: p.game.id, pid: p.pid,
         name: p.name, pos: p.pos, team: p.team, opp: p.oppName || p.opp, home: p.home, mk: p.m.k, mkl: p.m.lb, side: p.side, line: p.line,
         price: p.price, fair: p.fair, book: p.book, p: +p.p.toFixed(3), r10: +p.r10.toFixed(2), r5: +p.r5.toFixed(2), rs: +p.rs.toFixed(2),
-        streak: p.streak, n: p.n, score: +p.score.toFixed(1), proj: +p.proj.toFixed(2), drank: p.rank, ranks: {}});
+        streak: p.streak, n: p.n, model: p.model ? (p.model.agree ? 1 : p.model.against ? -1 : 0) : null, score: +p.score.toFixed(1), proj: +p.proj.toFixed(2), drank: p.rank, ranks: {}});
       r.ranks[lg] = i + 1;
     });
   }
   return Object.values(recs);
+}"""
+
+EXPORT_JS = """() => {
+  Object.assign(S, {hit: 70, stk: 3, side: 'both', mkt: '', q: '', noChalk: true, mAgree: false});
+  const games = {};
+  for (const lg of ['nba', 'nfl', 'nhl', 'cfb', 'cbb']) {
+    S.lg = lg; const seen = new Set();
+    for (const p of filtered()) {
+      if (p.game.state === 'post') continue;
+      const pk = p.lg + p.pid; if (seen.has(pk)) continue; seen.add(pk);
+      const k = p.lg + '|' + p.game.id, arr = games[k] || (games[k] = []);
+      if (arr.length >= 5) continue;
+      arr.push({name: p.name, team: p.team, mk: p.m.lb, side: p.side, line: p.line, r10: +p.r10.toFixed(2), streak: p.streak,
+        book: p.book, price: p.price, fair: p.fair, model: p.model ? (p.model.agree ? 1 : p.model.against ? -1 : 0) : null});
+    }
+  }
+  return {updated: new Date().toISOString(), games};
 }"""
 
 with sync_playwright() as p:
@@ -45,9 +68,15 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 400, "height": 900}, service_workers="block")
     pg.route("https://site.api.espn.com/**", espn)
     pg.goto(SITE + ("&" if "?" in SITE else "?") + "track=1")
-    pg.wait_for_function("typeof S!=='undefined' && S.loadedAt && (typeof BX==='undefined' || BX.cbb || !S.slate.some(g=>g.lg==='cbb'&&g.state==='pre'))", timeout=90000)
+    pg.wait_for_function("typeof S!=='undefined' && S.loadedAt && ['cbb','nhl'].every(lg=>BX[lg] || !S.slate.some(g=>g.lg===lg&&g.state!=='post'))", timeout=90000)
     pg.wait_for_timeout(1500)
+    if EXPORT:
+        top = pg.evaluate(EXPORT_JS)
+        b.close()
+        json.dump(top, open(OUT, "w"), separators=(",", ":"))
+        print(f"exported top props for {len(top['games'])} games")
+        sys.exit(0)
     picks = pg.evaluate(PICK)
     b.close()
 json.dump(picks, open(OUT, "w"))
-print(f"{len(picks)} picks logged:", {lg: sum(1 for x in picks if x['lg'] == lg) for lg in ('nba', 'nfl', 'cfb', 'cbb')})
+print(f"{len(picks)} picks logged:", {lg: sum(1 for x in picks if x['lg'] == lg) for lg in ('nba', 'nfl', 'nhl', 'cfb', 'cbb')})

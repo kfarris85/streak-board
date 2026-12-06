@@ -101,7 +101,8 @@ section{padding:18px 0 6px}
 .crow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .crow label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
 .crow select,.crow input[type=search]{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:13px}
-.crow input[type=search]{flex:1;min-width:0}
+.crow input[type=search]{flex:1 1 100%;min-width:0}
+.crow{flex-wrap:wrap}
 .crow input[type=range]{accent-color:var(--accent);width:120px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{border:0;background:var(--panel2);padding:5px 10px;font:600 12px var(--f-body)}
@@ -131,6 +132,8 @@ section{padding:18px 0 6px}
 .ol{width:14px;height:14px;object-fit:contain;vertical-align:-3px;margin-right:2px}
 .alts.in-card{padding-left:0}
 .lv{color:var(--live);font-weight:700}
+.tag.mdl{background:var(--good-soft,var(--panel2));color:var(--good);font-weight:700}
+.tag.mdlx{background:var(--panel2);color:var(--muted)}
 .lvt{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(40px,1fr) auto;gap:8px;align-items:center;margin-left:36px;padding:5px 8px;border-radius:6px;background:var(--panel2);font-size:12.5px}
 .card .lvt{margin-left:0}
 .lvt .lvv{white-space:nowrap;color:var(--live);font-weight:600}
@@ -278,7 +281,7 @@ footer p{margin:4px 0}
         <label>Hit L10 ≥ <input type="range" id="hit" min="60" max="100" step="10" value="70"><b class="mono" id="hitV">70%</b></label>
         <label>Streak ≥ <select id="stk"><option>0</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>7</option></select></label>
       </div>
-      <div class="crow"><input type="search" id="q" placeholder="Search player or team"><button class="chip" id="chalk" aria-pressed="true" title="Hide props priced -250 or worse">Hide −250+</button><div class="seg" role="group" aria-label="View"><button data-view="list" aria-pressed="true">List</button><button data-view="cards" aria-pressed="false">Cards</button></div></div>
+      <div class="crow"><input type="search" id="q" placeholder="Search player or team"><button class="chip" id="chalk" aria-pressed="true" title="Hide props priced -250 or worse">Hide −250+</button><button class="chip" id="magree" aria-pressed="false" title="Only props your game model agrees with">✓ Model</button><div class="seg" role="group" aria-label="View"><button data-view="list" aria-pressed="true">List</button><button data-view="cards" aria-pressed="false">Cards</button></div></div>
       <div class="note" id="cnt"></div>
     </div>
     <div id="boardOut"></div>
@@ -373,8 +376,18 @@ const MK={
     {k:'atd',lb:'Anytime TD',f:r=>r[7]+r[10],fixed:0.5,overOnly:true,pos:['RB','WR','TE'],cats:{rush_td:7,rec_td:10}},
   ]
 };
+// NHL rows: [id, pos, toi, goals, assists, shots on goal, saves, goals against, blocked, hits]
+MK.nhl=[
+  // overs only on 0.5 point/assist lines: "under 0.5" just lists every depth player who rarely scores
+  {k:'sog',lb:'Shots on Goal',f:r=>r[5],min:2.5,cats:{sog:5},pos:['F','D']},
+  {k:'pts',lb:'Points',f:r=>r[3]+r[4],min:.5,cats:{goals:3,ast:4},pos:['F','D'],overOnly:true},
+  {k:'ast',lb:'Assists',f:r=>r[4],min:.5,cats:{ast:4},pos:['F','D'],overOnly:true},
+  {k:'saves',lb:'Saves',f:r=>r[6],min:19.5,cats:{saves:6},pos:['G']},
+];
 MK.cfb=MK.nfl.map(M=>Object.assign({},M,{min:M.min!=null?Math.max(.5,M.min-({pass_yds:20,cmp:2,rush_yds:5,rec_yds:5,rr_yds:10}[M.k]||0)):M.min}));
 const BBL=lg=>lg==='nba'||lg==='cbb';
+const DAY=lg=>lg==='nba'||lg==='cbb'||lg==='nhl';   // leagues that play every day
+const FB=lg=>lg==='nfl'||lg==='cfb';
 const MK_RX=[ // book market name -> our key (combos first)
   [/points?[\s_+&-]*rebounds?[\s_+&-]*assists?|\bpra\b/i,'pra'],[/points?[\s_+&-]*rebounds?/i,'pr'],[/points?[\s_+&-]*assists?/i,'pa'],[/rebounds?[\s_+&-]*assists?/i,'ra'],
   [/three|3[\s_-]*p/i,'tpm'],[/points?/i,'pts'],[/rebounds?/i,'reb'],[/assists?/i,'ast'],
@@ -384,7 +397,7 @@ const MK_RX=[ // book market name -> our key (combos first)
 
 /* ---------------- state ---------------- */
 const S={
-  lg:store.get('lg')||'all', noChalk:store.get('noChalk')!=='0', side:store.get('side')||'both', mkt:'', hit:+(store.get('hit')||70), stk:+(store.get('stk')||3), q:'',
+  lg:store.get('lg')||'all', noChalk:store.get('noChalk')!=='0', mAgree:store.get('mAgree')==='1', side:store.get('side')||'both', mkt:'', hit:+(store.get('hit')||70), stk:+(store.get('stk')||3), q:'',
   view:store.get('view')||'list', open:null, shown:25, slLg:store.get('slLg')||'all',
   props:[], slate:[], moves:{}, picks:null
 };
@@ -454,7 +467,42 @@ function matchPick(g){
   const P=S.picks&&S.picks.leagues&&S.picks.leagues[g.lg]; if(!P||!P.games) return null;
   const ok=(nm,t)=>{const n=normName(nm); return !!n&&[t.nick,t.name,t.full,t.abbr].some(x=>{const y=normName(x);return y&&(y===n||(n.length>3&&y.endsWith(n)))})};
   const day=ymd(g.date);
+  const byId=P.games.find(p=>p.id&&String(p.id)===g.id); if(byId) return byId;
   return P.games.find(p=>ok(p.home,g.home)&&ok(p.away,g.away)&&(!p.date||p.date.replace(/-/g,'')===day||Math.abs(new Date(p.date)-g.date)<4*86400e3))||null;
+}
+
+/* ---------------- "Model agrees": your game model vs the market's team total ---------------- */
+// Team points the game model projects vs what the market implies (total and spread).
+// Overs on scoring/volume props agree when the model has his team scoring more than the market does;
+// unders agree when less. Goalie saves follow the OTHER team's attack. Rebounds don't depend on it.
+const MODEL_THR={nba:2,cbb:2,nfl:2,cfb:2.5,nhl:.2};
+const NO_MODEL=new Set(['reb']);
+function teamPts(g){
+  const pk=matchPick(g); if(!pk) return null;
+  let mh=null, ma=null;
+  if(Array.isArray(pk.proj)&&pk.proj.length===2){ ma=+pk.proj[0]; mh=+pk.proj[1]; }
+  else if(pk.margin!=null&&(pk.fTotal||pk.total)){ const T=+(pk.fTotal||pk.total); mh=(T+ +pk.margin)/2; ma=(T- +pk.margin)/2; }
+  if(mh==null||isNaN(mh)) return null;
+  let T=g.odds&&g.odds.total!=null?g.odds.total:(pk.total!=null?+pk.total:null), hl=g.odds?g.odds.homeLine:null;
+  if(hl==null&&pk.line){ const m=String(pk.line).match(/^(.*\S)\s+([+-]?\d+(?:\.\d+)?)$/);
+    if(m){ const n=+m[2], nm=normName(m[1]), isH=[g.home.abbr,g.home.name,g.home.nick,g.home.full].some(x=>normName(x)===nm||normName(x).endsWith(nm));
+      hl=isH?n:-n; } }
+  if(T==null||hl==null) return null;
+  return {pk, mh, ma, xh:(T-hl)/2, xa:(T+hl)/2};
+}
+function applyModel(props){
+  const cache=new Map();
+  for(const p of props){
+    p.model=null; if(NO_MODEL.has(p.m.k)) continue;
+    const k=p.lg+p.game.id; if(!cache.has(k)) cache.set(k,teamPts(p.game)); const t=cache.get(k); if(!t) continue;
+    const mine=p.m.k==='saves'?!p.home:p.home;      // saves: the shooters are the other team
+    const ab=mine?p.game.home.abbr:p.game.away.abbr;
+    const mod=mine?t.mh:t.ma, mkt=mine?t.xh:t.xa, edge=mod-mkt, thr=MODEL_THR[p.lg]||2;
+    const dir=Math.abs(edge)<thr?0:(edge>0?1:-1), want=p.side==='over'?1:-1;
+    const dp=p.lg==='nhl'?2:1;
+    p.model={edge, agree:dir===want, against:dir===-want,
+      txt:`Game model has ${esc(ab)} at ${mod.toFixed(dp)} ${p.lg==='nhl'?'goals':'pts'} vs the market's ${mkt.toFixed(dp)} (${edge>0?'+':''}${edge.toFixed(dp)})`};
+  }
 }
 
 /* ---------------- book props (MoneyLine feed) ---------------- */
@@ -498,9 +546,9 @@ function buildBoard(lg,box,dvp,inj,slate,book){
   // which teams play next: day sports = today's games not started (else tomorrow's); NFL = this week
   // games that have started stay on the board (live tracker), finals until the day is over
   const mine=slate.filter(g=>g.lg===lg), pre=mine.filter(g=>g.state==='pre'), d0=ymd(new Date());
-  const started=mine.filter(g=>g.state!=='pre'&&(BBL(lg)?ymd(g.date)===d0:now-g.date<14*3600e3));
+  const started=mine.filter(g=>g.state!=='pre'&&(DAY(lg)?ymd(g.date)===d0:now-g.date<14*3600e3));
   let games;
-  if(BBL(lg)){ const today=pre.filter(g=>ymd(g.date)===d0);
+  if(DAY(lg)){ const today=pre.filter(g=>ymd(g.date)===d0);
     games=today.concat(started);
     if(!today.length&&!started.some(g=>g.state==='in')) games=games.concat(pre.filter(g=>ymd(g.date)===ymd(new Date(now+86400e3)))); }
   else games=pre.filter(g=>g.date-now<8*86400e3).concat(started);
@@ -524,20 +572,21 @@ function buildBoard(lg,box,dvp,inj,slate,book){
     const last=L[L.length-1], nx=nextFor[last.tid]; if(!nx) continue;
     const name=(box.names||{})[pid]; if(!name) continue;
     const lastD=new Date(last.d.slice(0,4)+'-'+last.d.slice(4,6)+'-'+last.d.slice(6,8)+'T12:00:00Z');
-    if(now-lastD>({nba:21,cbb:21,nfl:24,cfb:45}[lg])*86400e3) continue;
+    if(now-lastD>({nba:21,cbb:21,nhl:21,nfl:24,cfb:45}[lg])*86400e3) continue;
     const pos=(L.map(x=>x.pos).filter(Boolean).pop()||'').toUpperCase();
     if(lg==='nba'){ if(L.length<8||mean(L.slice(-5).map(x=>x.r[2]))<20) continue; }
     else if(lg==='cbb'){ if(L.length<5||mean(L.slice(-5).map(x=>x.r[2]))<20) continue; }
+    else if(lg==='nhl'){ if(L.length<8||mean(L.slice(-5).map(x=>x.r[2]))<(pos==='G'?40:12)) continue; }
     else { if(L.length<4) continue; }
     const st=injIx[last.tid+'|'+normName(name)]||'';
     if(/out|doubtful|injured reserve|suspend|pup/i.test(st)) continue;
     checked++;
-    const bucket=BBL(lg)?('GFC'.includes(pos[0])?pos[0]:'F'):(pos==='FB'?'RB':pos);
+    const bucket=lg==='nhl'?(pos==='G'?'G':pos==='D'?'D':'F'):BBL(lg)?('GFC'.includes(pos[0])?pos[0]:'F'):(pos==='FB'?'RB':pos);
     const od=DV[nx.opp.id]&&DV[nx.opp.id][bucket];
     for(const M of MK[lg]){
       if(M.pos&&!M.pos.includes(bucket)) continue;
       const vals=L.map(x=>M.f(x.r));
-      if(!BBL(lg)){ // only games where he had a real role for this market
+      if(FB(lg)){ // only games where he had a real role for this market
         if(M.k==='rush_yds'&&mean(L.slice(-4).map(x=>x.r[5]))<(bucket==='QB'?4:8)) continue;
         if(['rec','rec_yds'].includes(M.k)&&mean(L.slice(-4).map(x=>x.r[11]))<3.5) continue;
         if(bucket==='QB'&&mean(L.slice(-3).map(x=>x.r[2]))<10) continue;
@@ -582,7 +631,7 @@ const CHALK=-250, priceOf=p=>p.price!=null?p.price:p.fair, isChalk=p=>priceOf(p)
 const inAll=p=>p.lg!=='cbb'||p.book||p.game.home.rank||p.game.away.rank;
 function filtered(){
   const q=normName(S.q);
-  return S.props.filter(p=>(S.lg==='all'?inAll(p):p.lg===S.lg)&&!(S.noChalk&&isChalk(p))&&(S.side==='both'||p.side===S.side)&&(!S.mkt||p.m.k===S.mkt)&&p.r10*100>=S.hit-1e-6&&p.streak>=S.stk
+  return S.props.filter(p=>(S.lg==='all'?inAll(p):p.lg===S.lg)&&!(S.noChalk&&isChalk(p))&&!(S.mAgree&&!(p.model&&p.model.agree))&&(S.side==='both'||p.side===S.side)&&(!S.mkt||p.m.k===S.mkt)&&p.r10*100>=S.hit-1e-6&&p.streak>=S.stk
     &&(!q||normName(p.name).includes(q)||normName(p.team).includes(q)||normName(p.opp).includes(q)))
     .sort((a,b)=>(a.game.state==='post')-(b.game.state==='post')||b.score-a.score||b.streak-a.streak);
 }
@@ -594,7 +643,13 @@ S.live={}; S.liveTry={};
 function parseLiveBox(lg,js){
   const rows={};
   for(const b of ((js.boxscore||{}).players)||[]){
-    if(BBL(lg)){
+    if(lg==='nhl'){
+      for(const st of b.statistics||[]){ const ix={}; (st.keys||[]).forEach((k,i)=>ix[k]=i); const gk='saves' in ix;
+        for(const a of st.athletes||[]){ const id=String((a.athlete||{}).id||''), x=a.stats||[]; if(!id||!x.length||rows[id]) continue;
+          const g=k=>ix[k]!=null?parseFloat(String(x[ix[k]]))||0:0, t=ix.timeOnIce!=null?String(x[ix.timeOnIce]).split(':'):['0','0'];
+          const toi=(+t[0]||0)+(+t[1]||0)/60;
+          rows[id]=gk?[id,'G',toi,g('goals'),g('assists'),0,g('saves'),g('goalsAgainst'),0,0]:[id,'',toi,g('goals'),g('assists'),g('shotsTotal'),0,0,g('blockedShots'),g('hits')]; } }
+    } else if(BBL(lg)){
       const st=(b.statistics||[])[0]||{}, ix={}; (st.keys||[]).forEach((k,i)=>ix[k]=i);
       for(const a of st.athletes||[]){ const id=String((a.athlete||{}).id||''), x=a.stats||[]; if(!id||!x.length) continue;
         const g=k=>ix[k]!=null?parseFloat(String(x[ix[k]]).split('-')[0])||0:0;
@@ -646,7 +701,9 @@ const liveH=p=>{ const L=liveOf(p); if(!L) return '';
   const pctW=Math.min(100,Math.round(100*L.v/Math.max(p.line,.5)));
   return `<div class="lvt ${cls}"><span class="lvv">${L.fin?'Final':'● Live'} · <b>${L.v}</b> ${esc(unit)}</span><span class="lvb"><i style="width:${pctW}%"></i><em style="left:${Math.min(100,Math.round(100*p.line/Math.max(p.line,.5)))}%"></em></span><span class="lvs">${st}</span></div>`; };
 const dotsH=p=>`<div class="dots" title="Last ${p.dots.length}, oldest first">${p.dots.map(h=>`<i class="dot${h?' h':''}"></i>`).join('')}</div>`;
-const matchTag=p=>{ if(p.rank==null) return ''; const n=p.rankN||30, soft=p.rank>n*.66, hard=p.rank<=n*.33; const good=p.side==='over'?soft:hard, bad=p.side==='over'?hard:soft;
+const modelTag=p=>p.model&&p.model.agree?`<span class="tag mdl" title="${p.model.txt}">✓ model</span>`:p.model&&p.model.against?`<span class="tag mdlx" title="${p.model.txt}">model ✗</span>`:'';
+const matchTag=p=>modelTag(p)+matchTag0(p);
+const matchTag0=p=>{ if(p.rank==null) return ''; const n=p.rankN||30, soft=p.rank>n*.66, hard=p.rank<=n*.33; const good=p.side==='over'?soft:hard, bad=p.side==='over'?hard:soft;
   return `<span class="tag" style="background:var(--${good?'good':bad?'bad':'panel2'}-soft,var(--panel2));color:var(--${good?'good':bad?'bad':'muted'})">${esc(p.opp)} D #${p.rank}</span>`; };
 function detail(p){
   const vals=p.last10.map(x=>x.v), mx=Math.max(...vals,p.line*1.4,1);
@@ -658,6 +715,7 @@ function detail(p){
   if(p.rank!=null) why.push(`${esc(p.opp)} defense ranks <b>#${p.rank}</b> of ${p.rankN||30} vs ${esc(p.pos)}s (1 = allows least)`);
   if(p.gap) why.push(`<b style="color:var(--warn)">Kalshi's line is far from his projection (${p.proj.toFixed(1)}): his role may have changed, check the news</b>`);
   if(/quest|prob|day|doubt/i.test(p.inj)) why.push(`listed <b>${esc(p.inj)}</b>`);
+  if(p.model) why.push(`${p.model.agree?'<b style="color:var(--good)">model agrees</b>: ':p.model.against?'<b style="color:var(--bad)">model leans the other way</b>: ':''}${p.model.txt}`);
   return `<div class="det">
     <div class="bars"><div class="ln" style="top:calc(14px + ${lnPos}% * (106/120))"><span>${p.line}</span></div>${bars}</div>
     <div class="bx">${p.last10.map(x=>`<span>${esc(x.opp)}</span>`).join('')}</div>
@@ -788,11 +846,12 @@ function renderRecord(){
   const stB=p=>p.streak>=8?'8+ straight':p.streak>=6?'6-7 straight':p.streak>=4?'4-5 straight':'3 straight';
   const prB=p=>{ const q=prob(p.price!=null?p.price:p.fair); return q==null?null:q>=.667?'-200 or shorter':q>=.565?'-130 to -199':q>=.5?'-100 to -129':'plus money'; };
   let h=tiles+'<div class="rgrid">';
-  h+=table('By league',by(p=>LGS[p.lg]?LGS[p.lg].label:p.lg,['NBA','NFL','CFB','CBB']));
+  h+=table('By league',by(p=>LGS[p.lg]?LGS[p.lg].label:p.lg,['NBA','NFL','NHL','CFB','CBB']));
   h+=table('By board rank',by(p=>rk(p)<=5?'Top 5':rk(p)<=10?'6-10':'11-25',['Top 5','6-10','11-25']));
   h+=table('Over / under',by(p=>p.side==='over'?'Overs':'Unders',['Overs','Unders']));
   h+=table('By streak',by(stB,['3 straight','4-5 straight','6-7 straight','8+ straight']));
   h+=table('By price',by(prB,['-200 or shorter','-130 to -199','-100 to -129','plus money']));
+  h+=table('Game model',by(p=>p.model==null?null:p.model===1?'Model agrees':p.model===-1?'Model against':'No strong read',['Model agrees','No strong read','Model against']));
   h+=table('Line source',by(p=>p.book?p.book+' line':'Est. line'));
   h+=table('By market (5+ picks)',by(p=>p.mkl).filter(([,a])=>a.length>=5));
   // recent results
@@ -840,13 +899,13 @@ function startTicker(){
 /* ---------------- controls ---------------- */
 function renderControls(){
   const n=l=>l==='all'?S.props.filter(inAll).length:S.props.filter(p=>p.lg===l).length;
-  $('#lgChips').innerHTML=['all','nba','nfl','cfb','cbb'].filter(l=>l==='all'||l==='nba'||l==='nfl'||n(l)).map(l=>`<button class="chip" data-lg="${l}" aria-pressed="${S.lg===l}">${l==='all'?'All leagues':LGS[l].label}<span class="n">${n(l)}</span></button>`).join('');
+  $('#lgChips').innerHTML=['all','nba','nfl','nhl','cfb','cbb'].filter(l=>l==='all'||l==='nba'||l==='nfl'||n(l)).map(l=>`<button class="chip" data-lg="${l}" aria-pressed="${S.lg===l}">${l==='all'?'All leagues':LGS[l].label}<span class="n">${n(l)}</span></button>`).join('');
   const mk=[...new Map(S.props.filter(p=>S.lg==='all'?inAll(p):p.lg===S.lg).map(p=>[p.m.k,p.m.lb]))];
   $('#mkt').innerHTML='<option value="">All</option>'+mk.map(([k,lb])=>`<option value="${k}"${S.mkt===k?' selected':''}>${esc(lb)}</option>`).join('');
   if(S.mkt&&!mk.some(([k])=>k===S.mkt)) S.mkt='';
   document.querySelectorAll('#sideSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.side===S.side));
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===S.view));
-  $('#chalk').setAttribute('aria-pressed',S.noChalk);
+  $('#chalk').setAttribute('aria-pressed',S.noChalk); $('#magree').setAttribute('aria-pressed',S.mAgree);
   $('#hit').value=S.hit; $('#hitV').textContent=S.hit+'%'; $('#stk').value=String(S.stk);
 }
 document.addEventListener('click',e=>{
@@ -856,6 +915,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.sl){ S.slLg=t.dataset.sl; store.set('slLg',S.slLg); renderSlate(); return; }
   if(t.dataset.side){ S.side=t.dataset.side; store.set('side',S.side); S.shown=25; renderControls(); renderBoard(); return; }
   if(t.dataset.view){ S.view=t.dataset.view; store.set('view',S.view); renderControls(); renderBoard(); return; }
+  if(t.id==='magree'){ S.mAgree=!S.mAgree; store.set('mAgree',S.mAgree?'1':'0'); S.shown=25; renderControls(); renderBoard(); return; }
   if(t.id==='chalk'){ S.noChalk=!S.noChalk; store.set('noChalk',S.noChalk?'1':'0'); S.shown=25; renderControls(); renderBoard(); return; }
   if(t.id==='moreBtn'){ S.shown+=25; renderBoard(); return; }
   if(t.id==='refresh'){ load(); return; }
@@ -888,8 +948,8 @@ async function box(lg){
   return BX[lg]||{box:null,dvp:null};
 }
 function rebuild(){
-  const R=['nba','nfl','cfb','cbb'].map(lg=>BX[lg]?buildBoard(lg,BX[lg].box,BX[lg].dvp,S.inj,S.slate,S.book):{out:[],checked:0});
-  S.props=R.flatMap(r=>r.out);
+  const R=['nba','nfl','cfb','cbb','nhl'].map(lg=>BX[lg]?buildBoard(lg,BX[lg].box,BX[lg].dvp,S.inj,S.slate,S.book):{out:[],checked:0});
+  S.props=R.flatMap(r=>r.out); applyModel(S.props);
   $('#tPlayers').textContent=R.reduce((t,r)=>t+r.checked,0).toLocaleString();
   $('#tProps').textContent=S.props.length.toLocaleString();
   renderControls(); renderBoard(); renderTicker(); pollLive();
@@ -911,7 +971,8 @@ async function load(){
   S.loadedAt=Date.now(); S.kalAt=kal&&kal.updated?new Date(kal.updated):null; S.dataAt=stamp||null; stampUpd();
   if(errs.length) $('#err').innerHTML=errs.map(x=>`<div class="err">${esc(x)}</div>`).join('');
   rebuild(); renderSlate();
-  if(S.slate.some(g=>g.lg==='cbb'&&g.state==='pre')){ await box('cbb'); rebuild(); }
+  const later=['nhl','cbb'].filter(lg=>S.slate.some(g=>g.lg===lg&&g.state!=='post'));
+  if(later.length){ await Promise.all(later.map(box)); rebuild(); }
 }
 // Board and Slate are separate pages (#board / #slate), so the slate isn't buried under the board.
 function route(){
