@@ -1,0 +1,25 @@
+name: Probe (temporary)
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import json,urllib.request
+          g=lambda u: json.loads(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30).read())
+          sb=g('https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=20261204')
+          e=[x for x in sb['events'] if x['status']['type']['completed']][0]
+          print('EVENT',e['id'],e['name'])
+          s=g('https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/summary?event='+e['id'])
+          for b in s['boxscore']['players']:
+              print('TEAM',b['team']['abbreviation'])
+              for st in b['statistics']:
+                  print(' GROUP',st.get('name'),st.get('labels'),st.get('keys'))
+                  a=st['athletes'][0]; print('  ATH',a['athlete'].get('id'),a['athlete'].get('displayName'),(a['athlete'].get('position') or {}).get('abbreviation'),a.get('stats'))
+              break
+          r=g('https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/teams/1/roster')
+          print('ROSTER keys',list(r.keys()), [ (x.get('position'), len(x.get('items',[]))) for x in r.get('athletes',[])][:5])
+          ser=g('https://api.elections.kalshi.com/trade-api/v2/series?category=Sports')
+          print('KALSHI NHL', sorted(x['ticker'] for x in ser.get('series',[]) if x['ticker'].upper().startswith('KXNHL'))[:80])
+          PY
