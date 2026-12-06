@@ -132,6 +132,24 @@ section{padding:18px 0 6px}
 .pk .ln.over i{color:var(--good)} .pk .ln.under i{color:var(--purple)}
 .ol{width:14px;height:14px;object-fit:contain;vertical-align:-3px;margin-right:2px}
 .alts.in-card{padding-left:0}
+.tag.wo{background:var(--warn-soft,var(--panel2));color:var(--warn);font-weight:700}
+.tag.rup{color:var(--good);font-weight:700} .tag.rdn{color:var(--bad);font-weight:700}
+.be{font-size:12.5px;margin:8px 0 0;color:var(--muted)} .be b{color:var(--ink)}
+.ww{margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;overflow-x:auto}
+.ww h5{margin:0 0 4px;font:700 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ww table{width:100%;border-collapse:collapse;font-size:12.5px} .ww th{text-align:left;font-weight:600;color:var(--muted);padding:3px 4px} .ww td{padding:4px;border-top:1px solid var(--line);white-space:nowrap}
+.ww small{display:block;margin-top:4px;color:var(--muted);font-size:11px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.tbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.tbox h4{margin:0;font:700 12px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tl{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}
+.tl input,.leg input{width:110px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:600 14px var(--f-mono);text-align:right}
+.trow{display:flex;flex-wrap:wrap;gap:6px}
+.leg{display:grid;grid-template-columns:minmax(0,1fr) 84px 64px 26px;gap:6px;align-items:center;font-size:12.5px}
+.leg input{width:100%} .leg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.leg button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px}
+.tout{font-size:13.5px;line-height:1.55;background:var(--panel2);border-radius:8px;padding:8px 10px} .tout b{font-family:var(--f-mono)}
+@media (max-width:560px){ .nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none} .nav::-webkit-scrollbar{display:none} }
 .spl{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 6px}
 .chip.sm{padding:3px 9px;font-size:11.5px}
 .spsum{font-size:12.5px;color:var(--muted);margin-bottom:4px} .spsum b{color:var(--ink)}
@@ -318,7 +336,7 @@ footer p{margin:4px 0}
       <h1>Streak<span>Board</span></h1>
       <div class="upd"><span class="t" id="upd">Loading…</span><button class="btn" id="refresh">Refresh</button></div>
     </div>
-    <nav class="nav"><a href="#board" data-nav="board">Board</a><a href="#slate" data-nav="slate">Slate</a><a href="#picks" data-nav="picks">★ Picks<span class="myn" id="myN"></span></a><a href="#value" data-nav="value">Value</a><a href="#record" data-nav="record">Record</a><a href="https://kfarris85.github.io/dashboard/" title="Game Center">Dash&nbsp;↗</a></nav>
+    <nav class="nav"><a href="#board" data-nav="board">Board</a><a href="#slate" data-nav="slate">Slate</a><a href="#picks" data-nav="picks">★ Picks<span class="myn" id="myN"></span></a><a href="#value" data-nav="value">Value</a><a href="#tools" data-nav="tools">Tools</a><a href="#record" data-nav="record">Record</a><a href="https://kfarris85.github.io/dashboard/" title="Game Center">Dash&nbsp;↗</a></nav>
   </div>
 </header>
 <div class="ticker" id="ticker" hidden><div class="track" id="track"></div></div>
@@ -368,6 +386,33 @@ footer p{margin:4px 0}
       <p>Every prop with a real Kalshi price where his chance (hit history + projection) beats the price. Edge = his chance minus the price's chance. Est. lines aren't priced, so they're not here.</p></div></div>
     <div class="chips" id="vChips" style="margin-bottom:10px"></div>
     <div id="valueOut"></div>
+  </section>
+  <section id="tools" data-page="tools" hidden>
+    <div class="sh"><div><div class="eyebrow">Calculators</div><h3>Tools</h3><p>American odds (−110, +150). Everything runs on this page; nothing is saved or sent anywhere.</p></div></div>
+    <div class="tgrid">
+      <div class="tbox"><h4>Parlay</h4>
+        <div id="plLegs"></div>
+        <div class="trow"><button class="chip" type="button" id="plAdd">+ Leg</button><button class="chip" type="button" id="plMine">Use my open ★ Picks</button><button class="chip" type="button" id="plClear">Clear</button></div>
+        <label class="tl">Stake $<input type="number" inputmode="decimal" id="plStake" value="10" min="0" step="1"></label>
+        <div class="tout" id="plOut"></div></div>
+      <div class="tbox"><h4>Expected value</h4>
+        <label class="tl">Odds <input type="text" inputmode="numeric" id="evOdds" value="-110"></label>
+        <label class="tl">Your chance % <input type="number" inputmode="decimal" id="evP" value="55"></label>
+        <label class="tl">Stake $<input type="number" inputmode="decimal" id="evStake" value="10"></label>
+        <div class="tout" id="evOut"></div></div>
+      <div class="tbox"><h4>No-vig (fair odds)</h4>
+        <label class="tl">Side A odds <input type="text" inputmode="numeric" id="nvA" value="-120"></label>
+        <label class="tl">Side B odds <input type="text" inputmode="numeric" id="nvB" value="+100"></label>
+        <div class="tout" id="nvOut"></div></div>
+      <div class="tbox"><h4>Odds converter</h4>
+        <label class="tl">American <input type="text" inputmode="numeric" id="ocA" value="-150"></label>
+        <div class="tout" id="ocOut"></div></div>
+      <div class="tbox"><h4>Hedge</h4>
+        <label class="tl">Original stake $<input type="number" inputmode="decimal" id="hgS" value="10"></label>
+        <label class="tl">Original odds <input type="text" inputmode="numeric" id="hgO" value="+400"></label>
+        <label class="tl">Hedge odds now <input type="text" inputmode="numeric" id="hgH" value="-150"></label>
+        <div class="tout" id="hgOut"></div></div>
+    </div>
   </section>
   <section id="record" data-page="record" hidden>
     <div class="sh"><div><div class="eyebrow">How the board has done</div><h3>Track Record</h3>
@@ -642,9 +687,25 @@ function buildBoard(lg,box,dvp,inj,slate,book){
   for(const gid of gids){ const G=box.games[gid];
     for(const [tid,T] of Object.entries(G.t||{})) for(const r of (T.p||[])){
       const rr=r.map((x,i)=>i<2?x:(+x||0));
-      (logs[r[0]]||(logs[r[0]]=[])).push({d:G.d,tid,opp:T.opp,pos:r[1],r:rr,home:G.h?tid===G.h:null});
+      (logs[r[0]]||(logs[r[0]]=[])).push({gid,d:G.d,tid,opp:T.opp,pos:r[1],r:rr,home:G.h?tid===G.h:null});
     }
   }
+  // teammate context (with/without splits, "teammate out tonight", role changes)
+  const roleOf=(r,pos)=>FB(lg)?(pos==='QB'?r[2]:r[5]+r[11]):r[2];                       // minutes / TOI, or touches (QB: completions)
+  const keyThr={nba:24,cbb:26,nhl:17,nfl:8,cfb:8}[lg];
+  const teamG={};   // tid -> [{gid,played:Set}] in date order
+  for(const gid of gids){ for(const [tid,T] of Object.entries(box.games[gid].t||{})) (teamG[tid]||(teamG[tid]=[])).push({gid,played:new Set((T.p||[]).map(r=>String(r[0])))}); }
+  const keyMates={};  // tid -> [{pid,name,first}] regulars (by role) who played 5+ games
+  for(const [pid,L] of Object.entries(logs)){
+    const tid=L[L.length-1].tid, mine=L.filter(x=>x.tid===tid); if(mine.length<5) continue;
+    const pos=(mine[mine.length-1].pos||'').toUpperCase(); if(pos==='G'&&lg==='nhl') continue;
+    if(mean(mine.map(x=>roleOf(x.r,pos)))<keyThr) continue;
+    (keyMates[tid]||(keyMates[tid]=[])).push({pid,name:(box.names||{})[pid]||'',first:mine[0].gid,firstD:mine[0].d});
+  }
+  const outTonight={}; // tid -> Set(pid) of key teammates listed Out/Doubtful tonight
+  for(const v of Object.values(IP)){ if(!/out|doubt|injured reserve|suspend/i.test(v.status||'')) continue;
+    const km=(keyMates[v.teamId]||[]).find(k=>normName(k.name)===normName(v.name)); if(km) (outTonight[v.teamId]||(outTonight[v.teamId]=new Set())).add(km.pid); }
+  CTX[lg]={teamG,keyMates,outTonight,names:box.names||{}};
   const DV=(dvp&&dvp.teams)||{};
   let checked=0;
   for(const [pid,L] of Object.entries(logs)){
@@ -660,7 +721,10 @@ function buildBoard(lg,box,dvp,inj,slate,book){
     const st=injIx[last.tid+'|'+normName(name)]||'';
     if(/out|doubtful|injured reserve|suspend|pup/i.test(st)) continue;
     checked++;
-    const glog=L.map(x=>({opp:abbr[x.opp]||'',oid:x.opp,d:x.d,home:x.home}));   // shared by all his props (chart splits)
+    const glog=L.map(x=>({opp:abbr[x.opp]||'',oid:x.opp,d:x.d,home:x.home,gid:x.gid,tid:x.tid}));   // shared by all his props (chart splits)
+    const rl=L.filter(x=>x.tid===last.tid).map(x=>roleOf(x.r,pos)), r3=mean(rl.slice(-3)), rS=mean(rl);
+    const role=rl.length>=6&&rS>0&&Math.abs(r3/rS-1)>=.25?{up:r3>rS,r3,rS,unit:FB(lg)?(pos==='QB'?'completions':'touches'):(lg==='nhl'?'min TOI':'min')}:null;
+    const outs=[...((outTonight[last.tid])||[])].filter(x=>x!==pid);
     const mAvg=(DAY(lg))?mean(L.slice(-10).map(x=>x.r[2])):null;                 // minutes (TOI for NHL), for live pace
     const bucket=lg==='nhl'?(pos==='G'?'G':pos==='D'?'D':'F'):BBL(lg)?('GFC'.includes(pos[0])?pos[0]:'F'):(pos==='FB'?'RB':pos);
     const od=DV[nx.opp.id]&&DV[nx.opp.id][bucket];
@@ -699,7 +763,7 @@ function buildBoard(lg,box,dvp,inj,slate,book){
         score-=Math.max(0,(price!=null?amToProb(price):p)-.70)*120; // heavy chalk sinks
         out.push({lg,pid,name,pos:bucket,team:nx.me.abbr||abbr[last.tid],opp:nx.opp.abbr,oppName:nx.opp.name||nx.opp.abbr,oppLogo:nx.opp.logo||'',home:nx.home,game:nx.g,m:M,side,line,book:bk?bk.book:null,price,fair:probToAm(p),p,
           edge:price!=null?p-amToProb(price):null,gap,r10,r5,rs,n:vals.length,streak,score,proj,seasonM,l5M,rank,rankN,inj:st,
-          vals,sd,glog,mAvg,oppId:nx.opp.id,rungs:bk&&bk.rungs||null,last10:L.slice(-10).map(x=>({v:M.f(x.r),opp:abbr[x.opp]||'',d:x.d})),dots:l10});
+          vals,sd,glog,mAvg,oppId:nx.opp.id,tid:last.tid,role,wo:outs.length?withoutFor(lg,pid,last.tid,outs,glog,vals,line,side):null,rungs:bk&&bk.rungs||null,last10:L.slice(-10).map(x=>({v:M.f(x.r),opp:abbr[x.opp]||'',d:x.d})),dots:l10});
       }
     }
   }
@@ -796,9 +860,41 @@ const liveH=p=>{ const L=liveOf(p); if(!L) return '';
   return `<div class="lvt ${cls}"><span class="lvv">${L.fin?'Final':'● Live'} · <b>${L.v}</b> ${esc(unit)}${paceH}</span><span class="lvb"><i style="width:${pctW}%"></i><em style="left:${Math.min(100,Math.round(100*p.line/Math.max(p.line,.5)))}%"></em></span><span class="lvs">${st}</span></div>`; };
 const dotsH=p=>`<div class="dots" title="Last ${p.dots.length}, oldest first">${p.dots.map(h=>`<i class="dot${h?' h':''}"></i>`).join('')}</div>`;
 const modelTag=p=>p.model&&p.model.agree?`<span class="tag mdl" title="${p.model.txt}">✓ model</span>`:p.model&&p.model.against?`<span class="tag mdlx" title="${p.model.txt}">model ✗</span>`:'';
-const matchTag=p=>modelTag(p)+matchTag0(p);
+const ctxTag=p=>(p.wo?`<span class="tag wo" title="${esc(p.wo.name)} out tonight: ${p.wo.hits}/${p.wo.n} without him">${esc(p.wo.name.split(' ').pop())} out</span>`:'')+(p.role?`<span class="tag ${p.role.up?'rup':'rdn'}" title="${p.role.r3.toFixed(1)} ${p.role.unit} last 3 vs ${p.role.rS.toFixed(1)} season">role ${p.role.up?'▲':'▼'}</span>`:'');
+const matchTag=p=>ctxTag(p)+modelTag(p)+matchTag0(p);
 const matchTag0=p=>{ if(p.rank==null) return ''; const n=p.rankN||30, soft=p.rank>n*.66, hard=p.rank<=n*.33; const good=p.side==='over'?soft:hard, bad=p.side==='over'?hard:soft;
   return `<span class="tag" style="background:var(--${good?'good':bad?'bad':'panel2'}-soft,var(--panel2));color:var(--${good?'good':bad?'bad':'muted'})">${esc(p.opp)} D #${p.rank}</span>`; };
+/* ---------- teammates: with / without ---------- */
+const CTX={};
+// games he played where teammate T sat (only after T's first game for this team) vs games they both played
+function wwSplit(lg,tid,mate,glog,vals){
+  const C=CTX[lg], TG=C&&C.teamG[tid]; if(!TG) return null;
+  const byGid=new Map(TG.map(g=>[g.gid,g])), w=[], wo=[];
+  glog.forEach((x,i)=>{ if(x.tid!==tid) return; const g=byGid.get(x.gid); if(!g||x.d<mate.firstD) return; (g.played.has(String(mate.pid))?w:wo).push(vals[i]); });
+  return {w,wo};
+}
+function withoutFor(lg,pid,tid,outs,glog,vals,line,side){
+  const C=CTX[lg]; let best=null;
+  for(const mp of outs){ const mate=(C.keyMates[tid]||[]).find(k=>k.pid===mp); if(!mate) continue;
+    const sp=wwSplit(lg,tid,mate,glog,vals); if(!sp||sp.wo.length<3) continue;
+    const hit=v=>side==='over'?v>line:v<line, r=sp.wo.filter(hit).length/sp.wo.length, rw=sp.w.length?sp.w.filter(hit).length/sp.w.length:null;
+    const o={name:mate.name,n:sp.wo.length,hits:sp.wo.filter(hit).length,avg:mean(sp.wo),wAvg:sp.w.length?mean(sp.w):null,wN:sp.w.length,r,rw};
+    if(!best||o.n>best.n) best=o; }
+  return best;
+}
+function withWithoutH(p){
+  const C=CTX[p.lg]; if(!C) return '';
+  const mates=(C.keyMates[p.tid]||[]).filter(k=>k.pid!==p.pid), hit=v=>p.side==='over'?v>p.line:v<p.line, rows=[];
+  for(const m of mates){ const sp=wwSplit(p.lg,p.tid,m,p.glog,p.vals); if(!sp||sp.wo.length<2||!sp.w.length) continue;
+    rows.push({m,sp,d:mean(sp.wo)-mean(sp.w),out:C.outTonight[p.tid]&&C.outTonight[p.tid].has(m.pid)}); }
+  if(!rows.length) return '';
+  rows.sort((a,b)=>(b.out-a.out)||Math.abs(b.d)-Math.abs(a.d));
+  const f=v=>v.toFixed(1);
+  return `<div class="ww"><h5>With / without teammates</h5><table><thead><tr><th>Teammate</th><th>Without him</th><th>With him</th></tr></thead><tbody>${rows.slice(0,4).map(({m,sp,out})=>
+    `<tr><td>${esc(m.name)}${out?' <span class="tag wo">OUT tonight</span>':''}</td><td><b>${f(mean(sp.wo))}</b> · ${sp.wo.filter(hit).length}/${sp.wo.length}</td><td>${f(mean(sp.w))} · ${sp.w.filter(hit).length}/${sp.w.length}</td></tr>`).join('')}</tbody></table>
+    <small>Avg · times he cleared ${p.side==='over'?'o':'u'}${p.line}. Regulars only; small samples swing a lot.</small></div>`;
+}
+
 /* chart splits: L5 · L10 · L20 · Season · vs tonight's opponent · Home · Away */
 S.dsp=store.get('dsp')||'l10';
 function splitIdx(p,k){
@@ -838,13 +934,19 @@ function caseFA(p){
   if(thin>=2&&ln>=4) ag.push(`Thin margin: ${thin} of his hits cleared by ${unit<=1?'1 or less':'~'+unit.toFixed(0)+' or less'}.`);
   const near=l10.filter(v=>!hitF(v)).map(v=>v);
   if(near.length) ag.push(`Misses in the last ${l10.length}: ${near.join(', ')}.`);
+  if(p.wo){ const w=p.wo, up=w.r>=(p.rw??p.r10);
+    (up?fo:ag).push(`<b>${esc(w.name)} is out tonight.</b> Without him he's ${w.hits} of ${w.n} on this line (avg ${w.avg.toFixed(1)}${w.wAvg!=null?` vs ${w.wAvg.toFixed(1)} with him`:''}).`); }
+  if(p.role){ const r=p.role, good=r.up===over;
+    (good?fo:ag).push(`Role ${r.up?'up':'down'}: ${r.r3.toFixed(1)} ${r.unit} over his last 3 vs ${r.rS.toFixed(1)} on the season.`); }
   if(p.n<10) ag.push(`Small sample: only ${p.n} games this season.`);
   if(/quest|doubt|day/i.test(p.inj)) ag.push(`Listed ${esc(p.inj)}: minutes could be limited.`);
   if(p.gap) ag.push(`The ${esc(p.book)} line is far from his projection (${p.proj.toFixed(1)}): the market may know about a role change.`);
   if(amToProb(p.price!=null?p.price:p.fair)>=.72) ag.push(`Chalky: at ${amTxt(p.price!=null?p.price:p.fair)} there's little payout for the risk.`);
   if(!fo.length) fo.push('Nothing stands out beyond the hit rate.');
   if(!ag.length) ag.push('No red flags in the numbers. Check late injury news.');
-  return `<div class="cfa"><div><h5>Why it could hit</h5><ul>${fo.slice(0,4).map(x=>`<li>${x}</li>`).join('')}</ul></div><div><h5>Why it could miss</h5><ul>${ag.slice(0,4).map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`;
+  const be=amToProb(p.price!=null?p.price:-110), beTxt=p.price!=null?`At ${esc(p.book)} ${amTxt(p.price)} it needs <b>${Math.round(be*100)}%</b> to break even`:`At a typical -110 it needs <b>52.4%</b> to break even`;
+  const beLine=`<div class="be">${beTxt}; his chance is <b style="color:var(--${p.p>be?'good':'bad'})">${Math.round(p.p*100)}%</b>.</div>`;
+  return beLine+`<div class="cfa"><div><h5>Why it could hit</h5><ul>${fo.slice(0,4).map(x=>`<li>${x}</li>`).join('')}</ul></div><div><h5>Why it could miss</h5><ul>${ag.slice(0,4).map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`;
 }
 function detail(p){
   const sp=splitsH(p), idx=splitIdx(p,sp.k), sub=idx.map(i=>({v:p.vals[i],opp:(p.glog&&p.glog[i]&&p.glog[i].opp)||'',home:p.glog&&p.glog[i]&&p.glog[i].home}));
@@ -865,6 +967,7 @@ function detail(p){
     <div class="bars"><div class="ln" style="top:calc(14px + ${lnPos}% * (106/120))"><span>${p.line}</span></div>${bars}</div>
     <div class="bx">${chart.map(x=>`<span>${x.home===false?'@':''}${esc(x.opp)}</span>`).join('')}</div>
     ${caseFA(p)}
+    ${withWithoutH(p)}
     <div class="mgrid">
       <div><b>${p.proj.toFixed(1)}</b><span>projection</span></div>
       <div><b>${p.seasonM.toFixed(1)}</b><span>season avg (${p.n} g)</span></div>
@@ -979,6 +1082,53 @@ function renderValue(){
       <div class="ed">+${(p.edge*100).toFixed(1)}%<small>${esc(tFmt(p.game.date))}</small></div></div>${op?`<div class="vdet">${detail(p)}</div>`:''}`; }).join('')+'</div>'+
     '<p class="note" style="margin-top:8px">His chance blends his hit rates with the projection and is shrunk toward 50/50; small edges are inside the noise. Stats only, not betting advice.</p>';
 }
+
+/* ---------------- Tools: calculators ---------------- */
+const amOf=v=>{ const n=parseFloat(String(v).replace(/[^0-9.+-]/g,'')); return isNaN(n)||Math.abs(n)<100?null:n; };
+const decOf=a=>a>0?1+a/100:1+100/-a;
+const amFromDec=d=>d>=2?Math.round((d-1)*100):Math.round(-100/(d-1));
+const amFromP=q=>q<=0||q>=1?null:(q>=.5?Math.round(-100*q/(1-q)):Math.round(100*(1-q)/q));
+const sgn=a=>a==null?'—':(a>0?'+':'')+a;
+S.legs=[]; try{ S.legs=JSON.parse(store.get('legs')||'[]')||[]; }catch(e){}
+function legsH(){ return S.legs.map((l,i)=>`<div class="leg"><span title="${esc(l.lab||'')}">${esc(l.lab||'Leg '+(i+1))}</span><input data-leg="${i}" data-f="odds" value="${esc(l.odds??'')}" placeholder="odds" inputmode="numeric"><input data-leg="${i}" data-f="p" value="${esc(l.p??'')}" placeholder="chance%" inputmode="decimal"><button type="button" data-legx="${i}" aria-label="Remove leg">✕</button></div>`).join('')||'<small style="color:var(--muted)">Add legs, or pull in your open ★ Picks (Kalshi price where there is one, else fair odds; chance = his model chance).</small>'; }
+function calcTools(){
+  const v=id=>$('#'+id).value, money=x=>'$'+x.toFixed(2);
+  // parlay
+  const st=+v('plStake')||0, ls=S.legs.filter(l=>amOf(l.odds)!=null);
+  if(ls.length){ const dec=ls.reduce((t,l)=>t*decOf(amOf(l.odds)),1), imp=1/dec, all=ls.every(l=>+l.p>0), tp=all?ls.reduce((t,l)=>t*(+l.p/100),1):null;
+    $('#plOut').innerHTML=`${ls.length}-leg parlay pays <b>${sgn(amFromDec(dec))}</b> (${dec.toFixed(2)}x): ${money(st)} wins <b>${money(st*(dec-1))}</b>.<br>Needs all legs: price implies <b>${(imp*100).toFixed(1)}%</b>${tp!=null?`; your chances multiply to <b>${(tp*100).toFixed(1)}%</b> → EV <b style="color:var(--${tp*dec>1?'good':'bad'})">${money(st*(tp*dec-1))}</b> per ${money(st)}`:''}.<br><small>Assumes legs are independent; same-game legs usually aren't.</small>`;
+  } else $('#plOut').textContent='Add at least one leg with odds.';
+  // EV
+  const eo=amOf(v('evOdds')), ep=(+v('evP')||0)/100, es=+v('evStake')||0;
+  $('#evOut').innerHTML=eo==null?'Enter odds like -110 or +150.':`Break-even <b>${(100/decOf(eo)).toFixed(1)}%</b> · fair odds for ${(ep*100).toFixed(1)}% = <b>${sgn(amFromP(ep))}</b><br>EV <b style="color:var(--${ep*decOf(eo)>1?'good':'bad'})">${money(es*(ep*decOf(eo)-1))}</b> per ${money(es)} (${((ep*decOf(eo)-1)*100).toFixed(1)}% ROI)`;
+  // no-vig
+  const a=amOf(v('nvA')), b=amOf(v('nvB'));
+  if(a!=null&&b!=null){ const pa=1/decOf(a), pb=1/decOf(b), t=pa+pb;
+    $('#nvOut').innerHTML=`Vig (hold) <b>${((t-1)*100).toFixed(2)}%</b><br>A fair: <b>${(pa/t*100).toFixed(1)}%</b> (${sgn(amFromP(pa/t))}) · B fair: <b>${(pb/t*100).toFixed(1)}%</b> (${sgn(amFromP(pb/t))})`; }
+  else $('#nvOut').textContent='Enter both sides.';
+  // converter
+  const c=amOf(v('ocA'));
+  $('#ocOut').innerHTML=c==null?'Enter odds like -150 or +200.':`Decimal <b>${decOf(c).toFixed(3)}</b> · implied <b>${(100/decOf(c)).toFixed(1)}%</b> · $100 wins <b>${money(100*(decOf(c)-1))}</b>`;
+  // hedge
+  const hs=+v('hgS')||0, ho=amOf(v('hgO')), hh=amOf(v('hgH'));
+  if(ho!=null&&hh!=null){ const pay=hs*decOf(ho), hedge=pay/decOf(hh), prof=pay-hs-hedge;
+    $('#hgOut').innerHTML=`Bet <b>${money(hedge)}</b> on the other side at ${sgn(hh)} to lock in <b style="color:var(--${prof>=0?'good':'bad'})">${money(prof)}</b> either way.`; }
+  else $('#hgOut').textContent='Enter both odds.';
+}
+function renderTools(){ $('#plLegs').innerHTML=legsH(); calcTools(); }
+const saveLegs=()=>store.set('legs',JSON.stringify(S.legs));
+document.addEventListener('input',e=>{ const t=e.target;
+  if(t.dataset&&t.dataset.leg!=null){ const l=S.legs[+t.dataset.leg]; if(l){ l[t.dataset.f]=t.value; saveLegs(); } calcTools(); return; }
+  if(t.closest&&t.closest('#tools')) calcTools(); });
+document.addEventListener('click',e=>{ const t=e.target.closest('button'); if(!t) return;
+  if(t.id==='plAdd'){ S.legs.push({odds:'-110',p:''}); saveLegs(); renderTools(); }
+  else if(t.id==='plClear'){ S.legs=[]; saveLegs(); renderTools(); }
+  else if(t.id==='plMine'){ const open=S.my.filter(x=>!x.res);
+    S.legs=open.map(x=>{ const cur=S.props.find(q=>myKey(q)===x.k)||x; const pr=cur.price!=null?cur.price:cur.fair;
+      return {lab:`${x.name} ${x.side==='over'?'o':'u'}${x.line} ${x.mkl}`,odds:pr!=null?String(Math.round(pr)):'-110',p:cur.p!=null?String(Math.round(cur.p*1000)/10):''}; });
+    saveLegs(); renderTools(); }
+  else if(t.dataset.legx!=null){ S.legs.splice(+t.dataset.legx,1); saveLegs(); renderTools(); }
+});
 
 /* ---------------- My Picks ---------------- */
 // Props Kyle stars on the board, kept in this browser (localStorage). Live numbers come from the same
@@ -1262,12 +1412,13 @@ async function load(){
 }
 // Board and Slate are separate pages (#board / #slate), so the slate isn't buried under the board.
 function route(){
-  const pg={'#slate':'slate','#record':'record','#picks':'picks','#value':'value'}[location.hash]||'board';
+  const pg={'#slate':'slate','#record':'record','#picks':'picks','#value':'value','#tools':'tools'}[location.hash]||'board';
   document.querySelectorAll('[data-page]').forEach(el=>el.hidden=el.dataset.page!==pg);
   document.querySelectorAll('[data-nav]').forEach(a=>{ if(a.dataset.nav===pg) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   document.title={slate:'The Slate · Streak Board',record:'Track Record · Streak Board',picks:'My Picks · Streak Board'}[pg]||'Streak Board';
   if(pg==='picks'){ renderMy(); pollLive(); }
   if(pg==='value') renderValue();
+  if(pg==='tools') renderTools();
   if(pg==='record') loadRecord();
   if(pg==='board'&&S.props.length) pollLive();
 }
