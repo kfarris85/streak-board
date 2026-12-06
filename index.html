@@ -241,6 +241,32 @@ section{padding:18px 0 6px}
 /* slate */
 .slate{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
 .g{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.g{cursor:pointer} .g:hover{border-color:var(--accent)}
+.g .tapn{font:600 11.5px var(--f-body);color:var(--accent)}
+.gsheet{position:fixed;inset:0;z-index:50;background:rgba(10,12,16,.55);display:flex;align-items:flex-end;justify-content:center}
+.gsb{background:var(--bg);width:100%;max-width:760px;max-height:92vh;max-height:92dvh;overflow:auto;border-radius:14px 14px 0 0;
+  padding:12px max(14px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));overscroll-behavior:contain}
+@media (min-width:800px){ .gsheet{align-items:center} .gsb{border-radius:14px;max-height:86vh} }
+.gsh{position:sticky;top:-12px;background:var(--bg);padding:6px 0 8px;z-index:2;border-bottom:1px solid var(--line)}
+.gsh .t1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gsh h3{margin:0;font:700 19px/1.15 var(--f-display);text-transform:uppercase}
+.gsh .sub{font-size:12.5px;color:var(--muted);margin-top:3px}
+.gsh .x{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer;flex:none}
+.gsh .ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.gst{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font:700 12px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gst img{width:20px;height:20px;object-fit:contain}
+.gpl{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-top:6px;overflow:hidden}
+.gpl .nm{display:flex;justify-content:space-between;gap:8px;padding:8px 10px 2px;font-weight:700;font-size:14px}
+.gpl .nm small{color:var(--muted);font-weight:500;font-size:12px}
+.gpr{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:6px;align-items:center;padding:6px 10px;border-top:1px solid var(--line);cursor:pointer;font-size:13px}
+.gpl .nm+.gpr{border-top:0}
+.gpr .a b{font-family:var(--f-mono)} .gpr .a small{color:var(--muted)}
+.gpr .r{text-align:right;white-space:nowrap;font:600 12.5px var(--f-mono)} .gpr .r small{display:block;font:500 11px var(--f-body);color:var(--muted)}
+.gpr .lvt{grid-column:1/-1;margin:2px 0 0}
+.gpr.open{background:var(--panel2)}
+.gpd{padding:0 10px 10px;background:var(--panel2)}
+.gfchip{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;margin-bottom:8px;border:1px solid var(--accent);border-radius:8px;font-size:13px;font-weight:600}
+.gfchip button{border:0;background:none;color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
 .g .hd{display:flex;justify-content:space-between;font:600 12px var(--f-body);color:var(--muted)}
 .g .hd .live{color:var(--live);font-weight:700}
 .tm{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:8px;align-items:center}
@@ -324,6 +350,7 @@ footer p{margin:4px 0}
     <div id="recordOut"><div class="empty">Loading…</div></div>
   </section>
 </main>
+<div id="gsheet" class="gsheet" hidden><div class="gsb" role="dialog" aria-modal="true" aria-label="Player props for this game"><div id="gsIn"></div></div></div>
 
 <footer>
   <div class="wrap">
@@ -655,6 +682,8 @@ const CHALK=-250, priceOf=p=>p.price!=null?p.price:p.fair, isChalk=p=>priceOf(p)
 const inAll=p=>p.lg!=='cbb'||p.book||p.game.home.rank||p.game.away.rank;
 function filtered(){
   const q=normName(S.q);
+  if(S.gameF) return S.props.filter(p=>p.lg+'|'+p.game.id===S.gameF&&!(S.noChalk&&isChalk(p))&&(S.side==='both'||p.side===S.side)&&(!S.mkt||p.m.k===S.mkt)&&p.r10*100>=S.hit-1e-6&&p.streak>=S.stk)
+    .sort((a,b)=>b.score-a.score);
   return S.props.filter(p=>(S.lg==='all'?inAll(p):p.lg===S.lg)&&!(S.noChalk&&isChalk(p))&&!(S.mAgree&&!(p.model&&p.model.agree))&&(S.side==='both'||p.side===S.side)&&(!S.mkt||p.m.k===S.mkt)&&p.r10*100>=S.hit-1e-6&&p.streak>=S.stk
     &&(!q||normName(p.name).includes(q)||normName(p.team).includes(q)||normName(p.opp).includes(q)))
     .sort((a,b)=>(a.game.state==='post')-(b.game.state==='post')||b.score-a.score||b.streak-a.streak);
@@ -694,6 +723,8 @@ async function pollLive(){
   if(livePolling||document.hidden||location.hash==='#slate'||location.hash==='#record') return;
   // only games for the rows on screen: up to 8 games per pass (ESPN box scores are ~100 KB each over the wire)
   const want=new Map();
+  if(S.gs){ const g=S.slate.find(x=>x.lg+'|'+x.id===S.gs), c=g&&S.live[g.lg+g.id];
+    if(g&&(g.state==='in'||(g.state==='post'&&!(c&&c.final)))) want.set(g.lg+g.id,{lg:g.lg,g}); }
   for(const x of S.my){ if(x.res) continue; const g=myGame(x); if(!g||g.stub) continue; const k=x.lg+g.id, c=S.live[k];
     if(g.state==='in'||(g.state==='post'&&!(c&&c.final))) want.set(k,{lg:x.lg,g}); if(want.size>=8) break; }
   for(const p of (location.hash==='#picks'?[]:filtered().slice(0,S.shown*3))){ const g=p.game, k=p.lg+g.id, c=S.live[k];
@@ -707,7 +738,7 @@ async function pollLive(){
       S.live[k]={rows:parseLiveBox(lg,js),at:Date.now(),final:g.state==='post'};
     }));
   } finally { livePolling=false; }
-  renderBoard(); if(location.hash==='#picks') renderMy();
+  renderBoard(); renderGS(); if(location.hash==='#picks') renderMy();
 }
 setInterval(pollLive,90e3);
 function liveOf(p){
@@ -808,7 +839,41 @@ function renderBoard(){
   // a filter change can bring live games on screen that haven't been fetched yet
   if(list.slice(0,S.shown).some(p=>p.game.state!=='pre'&&!S.live[p.lg+p.game.id]&&Date.now()-(S.liveTry[p.lg+p.game.id]||0)>60e3)) setTimeout(pollLive,50);
   if(list.length>S.shown) h+=`<div class="more"><button class="btn" id="moreBtn">Show ${Math.min(25,list.length-S.shown)} more players (${list.length-S.shown} left)</button></div>`;
+  if(S.gameF){ const g=S.slate.find(x=>x.lg+'|'+x.id===S.gameF);
+    h=`<div class="gfchip"><span>Only ${g?esc(g.away.name+' @ '+g.home.name):'one game'}</span><button id="gfx" type="button">✕ All games</button></div>`+h; }
   out.innerHTML=h;
+}
+
+/* ---------------- game sheet: every prop for one game (tap a Slate card) ---------------- */
+S.gs=null; S.gsAll=false; S.gsOpen=null;
+function openGame(k){ S.gs=k; S.gsOpen=null; renderGS(); $('#gsheet').hidden=false; document.documentElement.style.overflow='hidden'; $('#gsheet .gsb').scrollTop=0; pollLive(); }
+function closeGame(){ S.gs=null; $('#gsheet').hidden=true; document.documentElement.style.overflow=''; }
+function renderGS(){
+  if(!S.gs) return;
+  const g=S.slate.find(x=>x.lg+'|'+x.id===S.gs); if(!g){ closeGame(); return; }
+  const all=S.props.filter(p=>p.lg===g.lg&&p.game.id===g.id), ps=all.filter(p=>S.gsAll||(p.r10>=.7&&!isChalk(p)));
+  const pk=matchPick(g), o=g.odds, am=v=>v==null?'':(v>0?'+':'')+Math.round(v);
+  const fav=o.homeLine==null?'':(o.homeLine<=0?spTxt(g.home.abbr,o.homeLine):spTxt(g.away.abbr,-o.homeLine));
+  const when=g.state==='in'?`<span class="lv">● ${esc(g.detail||'Live')}</span>`:g.state==='post'?esc(g.detail||'Final'):esc(dFmt(g.date)+' · '+tFmt(g.date));
+  let h=`<div class="gsh"><div class="t1"><h3>${esc(g.away.name)} @ ${esc(g.home.name)}</h3><button class="x" id="gsx" type="button" aria-label="Close">✕</button></div>
+    <div class="sub">${LGS[g.lg].label} · ${when}${g.state!=='pre'?` · ${esc(g.away.abbr)} ${esc(g.away.score)}–${esc(g.home.abbr)} ${esc(g.home.score)}`:''}${fav?` · ${esc(fav)}`:''}${o.total!=null?` · O/U ${o.total}`:''}${pk?` · Model: ${esc(pk.spreadPick||pk.pick)}${pk.best?' ★':''}`:''}</div>
+    <div class="ctl"><button class="chip" data-gsall="0" aria-pressed="${!S.gsAll}">70%+ L10</button><button class="chip" data-gsall="1" aria-pressed="${S.gsAll}">All props (${all.length})</button><button class="chip" id="gsBoard" type="button">Open on Board ›</button></div></div>`;
+  if(!ps.length) h+=`<div class="board empty" style="margin-top:12px">${all.length?'No props at 70%+ — tap “All props”.':'No player props for this game (players need enough games and minutes to qualify).'}</div>`;
+  for(const side of ['away','home']){
+    const T=g[side], mine=ps.filter(p=>p.home===(side==='home'));
+    if(!mine.length) continue;
+    h+=`<div class="gst">${T.logo?`<img src="${esc(T.logo)}" alt="">`:''}${esc(T.name)} <span style="font-weight:500">· ${new Set(mine.map(p=>p.pid)).size} players</span></div>`;
+    const byP=new Map(); for(const p of mine.sort((a,b)=>b.score-a.score)){ if(!byP.has(p.pid)) byP.set(p.pid,[]); byP.get(p.pid).push(p); }
+    for(const [,list] of byP){
+      const p0=list[0];
+      h+=`<div class="gpl"><div class="nm"><span>${esc(p0.name)} <small>${esc(p0.pos||'')}</small></span><small>${p0.inj&&/quest|doubt|out|day/i.test(p0.inj)?esc(p0.inj):''}</small></div>`;
+      for(const p of list){ const k=myKey(p), op=S.gsOpen===k;
+        h+=`<div class="gpr${op?' open':''}" data-gk="${esc(k)}">${starH(p)}<div class="a"><b>${p.side==='over'?'o':'u'}${p.line}</b> ${esc(p.m.lb)} ${p.book?'':'<small>est.</small>'}<br><small>${p.streak>=2?'🔥 '+p.streak+' straight ':''}${modelTag(p)}</small></div>
+          <div class="r">${pct(p.r10)}<small>${p.price!=null?esc(p.book)+' '+am(p.price):'fair '+am(p.fair)}</small></div>${liveH(p)}</div>${op?`<div class="gpd">${detail(p)}</div>`:''}`; }
+      h+='</div>';
+    }
+  }
+  $('#gsIn').innerHTML=h;
 }
 
 /* ---------------- My Picks ---------------- */
@@ -902,10 +967,12 @@ function renderSlate(){
     const pk=matchPick(g);
     const live=g.state==='in', post=g.state==='post';
     const row=(t,ml)=>`<div class="tm">${t.logo?`<img src="${esc(t.logo)}" alt="" loading="lazy">`:'<span></span>'}<span class="nm">${t.rank?`<small>${t.rank}</small> `:''}${esc(t.name)}</span><span class="ml">${amTxt(ml)}</span><span class="sc">${g.state==='pre'?'':esc(t.score)}</span></div>`;
-    h+=`<div class="g"><div class="hd"><span>${LGS[g.lg].label}</span><span class="${live?'live':''}">${live?'● '+esc(g.detail):post?esc(g.detail||'Final'):esc(tFmt(g.date))}</span></div>
+    const np=S.props.filter(p=>p.lg===g.lg&&p.game.id===g.id).length;
+    h+=`<div class="g" data-gs="${esc(g.lg+'|'+g.id)}" role="button" tabindex="0" aria-label="Player props for ${esc(g.away.name)} at ${esc(g.home.name)}"><div class="hd"><span>${LGS[g.lg].label}</span><span class="${live?'live':''}">${live?'● '+esc(g.detail):post?esc(g.detail||'Final'):esc(tFmt(g.date))}</span></div>
       ${row(g.away,o.mlA)}${row(g.home,o.mlH)}
       <div class="mk2"><div><span>Spread</span><b>${esc(fav)}</b>${mvSp}</div><div><span>Total</span><b>${o.total==null?'—':'O/U '+o.total}</b>${mvTt}</div></div>
       ${pk?`<div class="mdl"><b>Model</b> ${esc(pk.spreadPick||pk.pick)}${pk.cover?` · ${pk.cover}% cover`:pk.win?` · ${pk.win}% win`:''}${pk.lean&&pk.total?` · ${esc(pk.lean)} ${pk.total}`:''}${pk.best?' ★':''}</div>`:''}
+      <div class="tapn">${np?`${np} player props ›`:'No player props for this game'}</div>
     </div>`;
   }
   $('#slateOut').innerHTML=h;
@@ -1009,8 +1076,15 @@ function renderControls(){
   $('#hit').value=S.hit; $('#hitV').textContent=S.hit+'%'; $('#stk').value=String(S.stk);
 }
 document.addEventListener('click',e=>{
-  const t=e.target.closest('button,[data-k]'); if(!t) return;
-  if(t.dataset.star){ e.stopPropagation(); const p=S.props.find(q=>myKey(q)===t.dataset.star); if(p) toggleMine(p); renderBoard(); return; }
+  if(e.target.id==='gsheet'){ closeGame(); return; }
+  const t=e.target.closest('button,[data-k],[data-gs],[data-gk]'); if(!t) return;
+  if(t.dataset.star){ e.stopPropagation(); const p=S.props.find(q=>myKey(q)===t.dataset.star); if(p) toggleMine(p); renderBoard(); renderGS(); return; }
+  if(t.dataset.gs){ openGame(t.dataset.gs); return; }
+  if(t.id==='gsx'){ closeGame(); return; }
+  if(t.dataset.gsall){ S.gsAll=t.dataset.gsall==='1'; renderGS(); return; }
+  if(t.id==='gsBoard'){ S.gameF=S.gs; S.shown=25; closeGame(); location.hash='#board'; renderBoard(); scrollTo(0,0); return; }
+  if(t.id==='gfx'){ S.gameF=null; S.shown=25; renderBoard(); return; }
+  if(t.dataset.gk){ S.gsOpen=S.gsOpen===t.dataset.gk?null:t.dataset.gk; renderGS(); return; }
   if(t.dataset.unstar){ S.my=S.my.filter(x=>x.k!==t.dataset.unstar); saveMy(); renderMy(); return; }
   if(t.id==='myClear'){ S.my=S.my.filter(x=>!x.res); saveMy(); renderMy(); return; }
   if(t.dataset.lg){ S.lg=t.dataset.lg; store.set('lg',S.lg); S.shown=25; renderControls(); renderBoard(); return; }
@@ -1025,7 +1099,9 @@ document.addEventListener('click',e=>{
   if(t.classList.contains('alt')){ e.stopPropagation(); S.open=t.dataset.k; renderBoard(); return; }
   if(t.dataset.k){ S.open=S.open===t.dataset.k?null:t.dataset.k; renderBoard(); }
 });
-document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.k){ e.preventDefault(); e.target.click(); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&S.gs){ closeGame(); return; }
+  if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.gs){ e.preventDefault(); e.target.click(); return; }
+  if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.k){ e.preventDefault(); e.target.click(); } });
 $('#mkt').addEventListener('change',e=>{ S.mkt=e.target.value; S.shown=25; renderBoard(); });
 $('#hit').addEventListener('input',e=>{ S.hit=+e.target.value; store.set('hit',S.hit); $('#hitV').textContent=S.hit+'%'; S.shown=25; renderBoard(); });
 $('#stk').addEventListener('change',e=>{ S.stk=+e.target.value; store.set('stk',S.stk); S.shown=25; renderBoard(); });
@@ -1055,7 +1131,7 @@ function rebuild(){
   S.props=R.flatMap(r=>r.out); applyModel(S.props);
   $('#tPlayers').textContent=R.reduce((t,r)=>t+r.checked,0).toLocaleString();
   $('#tProps').textContent=S.props.length.toLocaleString();
-  renderControls(); renderBoard(); renderTicker(); updMyBadge(); if(location.hash==='#picks') renderMy(); pollLive();
+  renderControls(); renderBoard(); renderTicker(); renderSlate(); renderGS(); updMyBadge(); if(location.hash==='#picks') renderMy(); pollLive();
 }
 async function load(){
   $('#upd').textContent='Loading…'; $('#err').innerHTML='';
