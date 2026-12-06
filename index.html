@@ -329,13 +329,51 @@ footer{margin-top:28px;border-top:1px solid var(--line);background:var(--panel);
 footer p{margin:4px 0}
 .err{background:var(--bad-soft);color:var(--bad);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:10px}
 @media (prefers-reduced-motion: reduce){ .ticker .track{transform:none!important} }
+
+/* side menu: drawer on phone, fixed sidebar >=1000px */
+.hb{display:inline-flex;align-items:center;justify-content:center;width:36px;height:34px;border:1px solid var(--line);background:var(--panel2);border-radius:7px;color:var(--ink);cursor:pointer;flex:none}
+.hb i,.hb i::before,.hb i::after{display:block;width:16px;height:2px;background:currentColor;border-radius:2px;position:relative}
+.hb i::before,.hb i::after{content:"";position:absolute;left:0}.hb i::before{top:-5px}.hb i::after{top:5px}
+.brand .bl{display:flex;align-items:center;gap:10px;min-width:0}
+.pgname{font:700 12px/1 var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bar .nav{display:none}
+.side{position:fixed;top:0;bottom:0;left:0;width:250px;max-width:82vw;z-index:20;background:var(--panel);border-right:1px solid var(--line);transform:translateX(-102%);transition:transform .22s ease;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(14px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));overflow-y:auto}
+.side .sbr{font:700 21px/1 var(--f-display);letter-spacing:.03em;text-transform:uppercase;padding:4px 10px 16px}.side .sbr span{color:var(--accent)}
+.side a{display:flex;align-items:center;gap:12px;font:700 15px/1 var(--f-display);letter-spacing:.05em;text-transform:uppercase;text-decoration:none;color:var(--muted);padding:12px 12px;border-radius:8px}
+.side a .ic{width:20px;text-align:center;font-size:15px}
+.side a:hover{background:var(--panel2);color:var(--ink)}
+.side a[aria-current="page"]{background:var(--accent-soft);color:var(--ink);box-shadow:inset 3px 0 0 var(--accent)}
+.side .myn{margin-left:auto}
+.side hr{border:0;border-top:1px solid var(--line);margin:10px 4px}
+.side .foot{margin-top:auto;font:500 11px/1.4 var(--f-mono);color:var(--muted);padding:10px 12px 0}
+.scrim{position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s}
+body.drawer .side{transform:none} body.drawer .scrim{opacity:1;pointer-events:auto}
+@media (max-width:520px){ .upd .t{display:none} .brand h1{font-size:19px} }
+.side .upd2{font:500 11px/1.4 var(--f-mono);color:var(--muted);padding:0 12px 8px}
+@media (min-width:1000px){
+  .brand h1{display:none} .pgname{display:block!important;font-size:20px;color:var(--ink)}
+  .side{transform:none;width:220px;transition:none}
+  .scrim,.hb{display:none}
+  body{padding-left:220px}
+}
+/* green = 5 most likely on the board, purple = Kalshi edge >=5% (dashboard colors) */
+.br.top{box-shadow:inset 4px 0 0 var(--good);background:linear-gradient(90deg,var(--good-soft),transparent 55%)}
+.br.val{box-shadow:inset 4px 0 0 var(--purple);background:linear-gradient(90deg,var(--purple-soft),transparent 55%)}
+.br.top.val{box-shadow:inset 4px 0 0 var(--good),inset 8px 0 0 var(--purple)}
+.card.top{border-color:var(--good);box-shadow:0 0 0 3px var(--good-soft)}
+.card.val{border-color:var(--purple);box-shadow:0 0 0 3px var(--purple-soft)}
+.card.top.val{border-color:var(--good);box-shadow:0 0 0 3px var(--purple-soft)}
+.hl{display:inline-flex;align-items:center;gap:4px;font:700 10px/1 var(--f-body);letter-spacing:.07em;text-transform:uppercase;padding:4px 7px;border-radius:999px;white-space:nowrap}
+.hl.t{color:var(--good);background:var(--good-soft)} .hl.v{color:var(--purple);background:var(--purple-soft)}
+.hls{display:flex;flex-wrap:wrap;gap:5px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin-top:8px}
 </style>
 </head>
 <body>
-<header class="bar">
+<aside class="side" id="side" aria-label="Menu"><div class="sbr">Streak<span>Board</span></div><a href="#board" data-nav="board"><span class="ic">🔥</span>Board</a><a href="#slate" data-nav="slate"><span class="ic">📅</span>Slate</a><a href="#picks" data-nav="picks"><span class="ic">⭐</span>My Picks<span class="myn" ></span></a><a href="#value" data-nav="value"><span class="ic">💎</span>Value</a><a href="#tools" data-nav="tools"><span class="ic">🧮</span>Tools</a><a href="#record" data-nav="record"><span class="ic">📈</span>Record</a><hr><a href="https://kfarris85.github.io/dashboard/" title="Game Center"><span class="ic">🏟️</span>Game Center&nbsp;↗</a><div class="foot"><div id="upd2"></div>Stats only · not betting advice</div></aside><div class="scrim" id="scrim"></div><header class="bar">
   <div class="wrap">
     <div class="brand">
-      <h1>Streak<span>Board</span></h1>
+      <div class="bl"><button class="hb" id="hb" aria-label="Open menu"><i></i></button><h1>Streak<span>Board</span></h1><span class="pgname" id="pgName" style="display:none"></span></div>
       <div class="upd"><span class="t" id="upd">Loading…</span><button class="btn" id="refresh">Refresh</button></div>
     </div>
     <nav class="nav"><a href="#board" data-nav="board">Board</a><a href="#slate" data-nav="slate">Slate</a><a href="#picks" data-nav="picks">★ Picks<span class="myn" id="myN"></span></a><a href="#value" data-nav="value">Value</a><a href="#tools" data-nav="tools">Tools</a><a href="#record" data-nav="record">Record</a><a href="https://kfarris85.github.io/dashboard/" title="Game Center">Dash&nbsp;↗</a></nav>
@@ -888,7 +926,13 @@ const liveH=p=>{ const L=liveOf(p); if(!L) return '';
 const dotsH=p=>`<div class="dots" title="Last ${p.dots.length}, oldest first">${p.dots.map(h=>`<i class="dot${h?' h':''}"></i>`).join('')}</div>`;
 const modelTag=p=>p.model&&p.model.agree?`<span class="tag mdl" title="${p.model.txt}">✓ model</span>`:p.model&&p.model.against?`<span class="tag mdlx" title="${p.model.txt}">model ✗</span>`:'';
 const ctxTag=p=>(p.wo?`<span class="tag wo" title="${esc(p.wo.name)} out tonight: ${p.wo.hits}/${p.wo.n} without him">${esc(p.wo.name.split(' ').pop())} out</span>`:'')+(p.role?`<span class="tag ${p.role.up?'rup':'rdn'}" title="${p.role.r3.toFixed(1)} ${p.role.unit} last 3 vs ${p.role.rS.toFixed(1)} season">role ${p.role.up?'▲':'▼'}</span>`:'');
-const matchTag=p=>ctxTag(p)+modelTag(p)+matchTag0(p);
+const TOPN=5, VAL_MIN=.05;
+function topKeys(){ const f=filtered(), k=f.map(myKey).join('|'); if(S._tk&&S._tk.k===k) return S._tk.s;
+  const s=new Set(f.filter(p=>p.game.state==='pre').sort((a,b)=>b.p-a.p).slice(0,TOPN).map(myKey)); S._tk={k,s}; return s; }
+const isTop=p=>topKeys().has(myKey(p)), isVal=p=>p.edge!=null&&p.edge>=VAL_MIN;
+const hlC=p=>(isTop(p)?' top':'')+(isVal(p)?' val':'');
+const hlTags=p=>(isTop(p)?'<span class="hl t">▲ Most likely</span>':'')+(isVal(p)?`<span class="hl v">◆ Best value +${(p.edge*100).toFixed(0)}%</span>`:'');
+const matchTag=p=>hlTags(p)+ctxTag(p)+modelTag(p)+matchTag0(p);
 const matchTag0=p=>{ if(p.rank==null) return ''; const n=p.rankN||30, soft=p.rank>n*.66, hard=p.rank<=n*.33; const good=p.side==='over'?soft:hard, bad=p.side==='over'?hard:soft;
   return `<span class="tag" style="background:var(--${good?'good':bad?'bad':'panel2'}-soft,var(--panel2));color:var(--${good?'good':bad?'bad':'muted'})">${esc(p.opp)} D #${p.rank}</span>`; };
 /* ---------- teammates: with / without ---------- */
@@ -1035,7 +1079,7 @@ function renderBoard(){
   if(S.view==='list'){
     h='<div class="board"><div class="bh"><span>#</span><span>Player</span><span>Pick</span><span>Odds</span><span>Hit L10</span><span>Form</span></div>';
     shown.forEach((p,i)=>{ const k=key(p), op=S.open===k;
-      h+=`<div class="br${op?' open':''}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
+      h+=`<div class="br${op?' open':''}${hlC(p)}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
         <span class="rk">${String(i+1).padStart(2,'0')}</span>
         <div class="pl"><b>${starH(p)}${esc(p.name)}</b><small>${meta(p)}</small></div>
         <div class="pk"><div class="mk">${esc(p.m.lb)} ${lnTag(p)}</div>${lnH(p)}</div>
@@ -1048,7 +1092,7 @@ function renderBoard(){
   } else {
     h='<div class="cards">';
     shown.forEach((p,i)=>{ const k=key(p), op=S.open===k;
-      h+=`<div class="card${op?' open':''}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
+      h+=`<div class="card${op?' open':''}${hlC(p)}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
         <div class="top"><div class="pl"><b>${starH(p)}${String(i+1).padStart(2,'0')} · ${esc(p.name)}</b><small>${meta(p)}</small></div><div class="hit" style="text-align:right"><b>${pct(p.r10)}</b><small>HIT L10</small></div></div>
         <div class="big"><div class="pk"><div class="mk">${esc(p.m.lb)} ${lnTag(p)}</div>${lnH(p)}</div><div class="od" style="text-align:right">${oddsCell(p)}</div></div>
         <div class="form cf">${dotsH(p)}<span class="stk">${p.streak>=2?'🔥 '+p.streak+' straight':''}</span>${matchTag(p)}</div>
@@ -1482,5 +1526,13 @@ if('serviceWorker' in navigator&&location.protocol==='https:') navigator.service
   document.addEventListener('click',e=>{ if(e.target.id==='upgo') location.reload(); if(e.target.id==='upx'){ dismissed=true; $('#upbar').hidden=true; } });
 })();
 </script>
-</body>
+
+<script>
+const NAMES={board:"Today's board",slate:'Slate',picks:'My Picks',value:'Value',tools:'Tools',record:'Record'};
+function pgN(){ const a=document.querySelector('.side a[aria-current]'); document.getElementById('pgName').textContent=a?NAMES[a.dataset.nav]||'':''; document.getElementById('upd2').textContent=document.getElementById('upd').innerHTML.replace(/<br\s*\/?>/g,' · ').replace(/<[^>]+>/g,''); }
+addEventListener('hashchange',()=>setTimeout(pgN,0)); setInterval(pgN,2000); setTimeout(pgN,50);
+document.getElementById('hb').onclick=()=>document.body.classList.add('drawer');
+document.getElementById('scrim').onclick=()=>document.body.classList.remove('drawer');
+document.querySelectorAll('#side a').forEach(a=>a.addEventListener('click',()=>document.body.classList.remove('drawer')));
+</script></body>
 </html>
