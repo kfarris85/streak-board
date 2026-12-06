@@ -243,6 +243,11 @@ section{padding:18px 0 6px}
 .g{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .g{cursor:pointer} .g:hover{border-color:var(--accent)}
 .g .tapn{font:600 11.5px var(--f-body);color:var(--accent)}
+.upbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:6px;justify-content:center;align-items:center;
+  padding:10px max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
+  background:var(--accent);box-shadow:0 -4px 16px rgba(0,0,0,.2)}
+.upbar #upgo{flex:1;max-width:520px;border:0;background:none;color:#fff;font:700 15px var(--f-body);padding:6px;cursor:pointer}
+.upbar #upx{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:6px;width:32px;height:32px;cursor:pointer}
 .gsheet{position:fixed;inset:0;z-index:50;background:rgba(10,12,16,.55);display:flex;align-items:flex-end;justify-content:center}
 .gsb{background:var(--bg);width:100%;max-width:760px;max-height:92vh;max-height:92dvh;overflow:auto;border-radius:14px 14px 0 0;
   padding:12px max(14px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));overscroll-behavior:contain}
@@ -350,6 +355,7 @@ footer p{margin:4px 0}
     <div id="recordOut"><div class="empty">Loading…</div></div>
   </section>
 </main>
+<div id="upbar" class="upbar" hidden role="status"><button id="upgo" type="button">↻ New version ready — tap to refresh</button><button id="upx" type="button" aria-label="Dismiss">✕</button></div>
 <div id="gsheet" class="gsheet" hidden><div class="gsb" role="dialog" aria-modal="true" aria-label="Player props for this game"><div id="gsIn"></div></div></div>
 
 <footer>
@@ -1183,6 +1189,18 @@ setInterval(async()=>{
 },60e3);
 setInterval(()=>{ if(!document.hidden) stampUpd(); },60e3);
 if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+// New-version bar: fingerprint the page as published when it opened, re-check every 10 min and on return to
+// the tab; when GitHub Pages serves a different page, show a tap-to-refresh bar at the bottom.
+(function(){
+  const fp=t=>{ let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return h; };
+  const page=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>t&&fp(t)).catch(()=>null);
+  let base=null, dismissed=false;
+  const check=async()=>{ if(document.hidden||dismissed) return; const h=await page(); if(h==null) return;
+    if(base==null){ base=h; return; } if(h!==base) $('#upbar').hidden=false; };
+  setTimeout(check,3000); setInterval(check,10*60e3);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) check(); });
+  document.addEventListener('click',e=>{ if(e.target.id==='upgo') location.reload(); if(e.target.id==='upx'){ dismissed=true; $('#upbar').hidden=true; } });
+})();
 </script>
 </body>
 </html>
