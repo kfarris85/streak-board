@@ -442,6 +442,7 @@ const LGS={
   nfl:{label:'NFL',path:'football/nfl',wk:true},
   nba:{label:'NBA',path:'basketball/nba'},
   nhl:{label:'NHL',path:'hockey/nhl'},
+  mlb:{label:'MLB',path:'baseball/mlb'},
   cbb:{label:'CBB',path:'basketball/mens-college-basketball'},
   cfb:{label:'CFB',path:'football/college-football',wk:true},
 };
@@ -507,9 +508,21 @@ MK.nhl=[
   {k:'ast',lb:'Assists',f:r=>r[4],min:.5,cats:{ast:4},pos:['F','D'],overOnly:true},
   {k:'saves',lb:'Saves',f:r=>r[6],min:19.5,cats:{saves:6},pos:['G']},
 ];
+// MLB rows: [id, pos, ab, h, r, rbi, hr, bb, k, outs, pitcher k, er, hits allowed, pitches]
+MK.mlb=[
+  {k:'hits',lb:'Hits',f:r=>r[3],min:.5,cats:{h:3},pos:['B']},
+  {k:'hrr',lb:'Hits+Runs+RBIs',f:r=>r[3]+r[4]+r[5],min:1.5,cats:{h:3},pos:['B']},
+  {k:'rbi',lb:'RBIs',f:r=>r[5],min:.5,cats:{h:3},pos:['B'],overOnly:true},
+  {k:'runs',lb:'Runs',f:r=>r[4],min:.5,cats:{h:3},pos:['B'],overOnly:true},
+  {k:'hr',lb:'Home Runs',f:r=>r[6],min:.5,cats:{hr:6},pos:['B'],overOnly:true},
+  {k:'ks',lb:'Strikeouts',f:r=>r[10],min:3.5,cats:{ks:10},pos:['SP']},
+  {k:'outs',lb:'Outs Recorded',f:r=>r[9],min:14.5,cats:{outs:9},pos:['SP']},
+  {k:'er',lb:'Earned Runs',f:r=>r[11],min:1.5,cats:{er:11},pos:['SP']},
+  {k:'ha',lb:'Hits Allowed',f:r=>r[12],min:3.5,cats:{h:12},pos:['SP']},
+];
 MK.cfb=MK.nfl.map(M=>Object.assign({},M,{min:M.min!=null?Math.max(.5,M.min-({pass_yds:20,cmp:2,rush_yds:5,rec_yds:5,rr_yds:10}[M.k]||0)):M.min}));
 const BBL=lg=>lg==='nba'||lg==='cbb';
-const DAY=lg=>lg==='nba'||lg==='cbb'||lg==='nhl';   // leagues that play every day
+const DAY=lg=>lg==='nba'||lg==='cbb'||lg==='nhl'||lg==='mlb';   // leagues that play every day
 const FB=lg=>lg==='nfl'||lg==='cfb';
 const MK_RX=[ // book market name -> our key (combos first)
   [/points?[\s_+&-]*rebounds?[\s_+&-]*assists?|\bpra\b/i,'pra'],[/points?[\s_+&-]*rebounds?/i,'pr'],[/points?[\s_+&-]*assists?/i,'pa'],[/rebounds?[\s_+&-]*assists?/i,'ra'],
@@ -543,7 +556,8 @@ function parseEvent(lg,e){
   const tm=c=>({id:String(c.team.id),abbr:c.team.abbreviation,name:c.team.shortDisplayName||c.team.name,nick:c.team.name||'',full:c.team.displayName,logo:c.team.logo||(c.team.logos&&c.team.logos[0]&&c.team.logos[0].href)||'',score:c.score,rank:(c.curatedRank&&c.curatedRank.current<=25)?c.curatedRank.current:null});
   const st=(e.status&&e.status.type)||{};
   const stt=e.status||{}, cm=String(stt.displayClock||'').split(':');
-  return {lg,id:String(e.id),date:new Date(e.date),state:st.state||'pre',detail:st.shortDetail||'',period:stt.period||0,clockMin:(+cm[0]||0)+(+cm[1]||0)/60,home:tm(H),away:tm(A),odds:oddsOf(comp)};
+  const probables=lg==='mlb'?cs.flatMap(c=>(c.probables||[]).map(x=>String((x.athlete||{}).id||x.playerId||''))).filter(Boolean):null;
+  return {lg,id:String(e.id),date:new Date(e.date),state:st.state||'pre',detail:st.shortDetail||'',period:stt.period||0,clockMin:(+cm[0]||0)+(+cm[1]||0)/60,home:tm(H),away:tm(A),odds:oddsOf(comp),probables};
 }
 async function loadSlate(){
   const now=new Date(), t0=ymd(now), t1=ymd(new Date(now.getTime()+86400000));
@@ -599,8 +613,8 @@ function matchPick(g){
 // Team points the game model projects vs what the market implies (total and spread).
 // Overs on scoring/volume props agree when the model has his team scoring more than the market does;
 // unders agree when less. Goalie saves follow the OTHER team's attack. Rebounds don't depend on it.
-const MODEL_THR={nba:2,cbb:2,nfl:2,cfb:2.5,nhl:.2};
-const NO_MODEL=new Set(['reb']);
+const MODEL_THR={nba:2,cbb:2,nfl:2,cfb:2.5,nhl:.2,mlb:.4};
+const NO_MODEL=new Set(['reb','ks','outs']);
 function teamPts(g){
   const pk=matchPick(g); if(!pk) return null;
   let mh=null, ma=null;
@@ -619,13 +633,13 @@ function applyModel(props){
   for(const p of props){
     p.model=null; if(NO_MODEL.has(p.m.k)) continue;
     const k=p.lg+p.game.id; if(!cache.has(k)) cache.set(k,teamPts(p.game)); const t=cache.get(k); if(!t) continue;
-    const mine=p.m.k==='saves'?!p.home:p.home;      // saves: the shooters are the other team
+    const mine=['saves','er','ha'].includes(p.m.k)?!p.home:p.home;      // goalie/pitcher props follow the OTHER team's offense
     const ab=mine?p.game.home.abbr:p.game.away.abbr;
     const mod=mine?t.mh:t.ma, mkt=mine?t.xh:t.xa, edge=mod-mkt, thr=MODEL_THR[p.lg]||2;
     const dir=Math.abs(edge)<thr?0:(edge>0?1:-1), want=p.side==='over'?1:-1;
-    const dp=p.lg==='nhl'?2:1;
+    const dp=p.lg==='nhl'||p.lg==='mlb'?2:1;
     p.model={edge, agree:dir===want, against:dir===-want,
-      txt:`Game model has ${esc(ab)} at ${mod.toFixed(dp)} ${p.lg==='nhl'?'goals':'pts'} vs the market's ${mkt.toFixed(dp)} (${edge>0?'+':''}${edge.toFixed(dp)})`};
+      txt:`Game model has ${esc(ab)} at ${mod.toFixed(dp)} ${p.lg==='nhl'?'goals':p.lg==='mlb'?'runs':'pts'} vs the market's ${mkt.toFixed(dp)} (${edge>0?'+':''}${edge.toFixed(dp)})`};
   }
 }
 
@@ -691,8 +705,8 @@ function buildBoard(lg,box,dvp,inj,slate,book){
     }
   }
   // teammate context (with/without splits, "teammate out tonight", role changes)
-  const roleOf=(r,pos)=>FB(lg)?(pos==='QB'?r[2]:r[5]+r[11]):r[2];                       // minutes / TOI, or touches (QB: completions)
-  const keyThr={nba:24,cbb:26,nhl:17,nfl:8,cfb:8}[lg];
+  const roleOf=(r,pos)=>FB(lg)?(pos==='QB'?r[2]:r[5]+r[11]):lg==='mlb'?(pos==='SP'?r[9]:r[2]):r[2];                       // minutes / TOI, or touches (QB: completions)
+  const keyThr={nba:24,cbb:26,nhl:17,nfl:8,cfb:8,mlb:3.2}[lg];
   const teamG={};   // tid -> [{gid,played:Set}] in date order
   for(const gid of gids){ for(const [tid,T] of Object.entries(box.games[gid].t||{})) (teamG[tid]||(teamG[tid]=[])).push({gid,played:new Set((T.p||[]).map(r=>String(r[0])))}); }
   const keyMates={};  // tid -> [{pid,name,first}] regulars (by role) who played 5+ games
@@ -712,11 +726,15 @@ function buildBoard(lg,box,dvp,inj,slate,book){
     const last=L[L.length-1], nx=nextFor[last.tid]; if(!nx) continue;
     const name=(box.names||{})[pid]; if(!name) continue;
     const lastD=new Date(last.d.slice(0,4)+'-'+last.d.slice(4,6)+'-'+last.d.slice(6,8)+'T12:00:00Z');
-    if(now-lastD>({nba:21,cbb:21,nhl:21,nfl:24,cfb:45}[lg])*86400e3) continue;
+    if(now-lastD>({nba:21,cbb:21,nhl:21,mlb:14,nfl:24,cfb:45}[lg])*86400e3) continue;
     const pos=(L.map(x=>x.pos).filter(Boolean).pop()||'').toUpperCase();
     if(lg==='nba'){ if(L.length<8||mean(L.slice(-5).map(x=>x.r[2]))<20) continue; }
     else if(lg==='cbb'){ if(L.length<5||mean(L.slice(-5).map(x=>x.r[2]))<20) continue; }
     else if(lg==='nhl'){ if(L.length<8||mean(L.slice(-5).map(x=>x.r[2]))<(pos==='G'?40:12)) continue; }
+    else if(lg==='mlb'){
+      if(pos==='SP'){ const sp=L.filter(x=>x.pos==='SP'); if(sp.length<4||!(nextFor[last.tid]&&nextFor[last.tid].g.probables&&nextFor[last.tid].g.probables.includes(pid))) continue; }
+      else if(pos==='RP') continue;
+      else if(L.length<10||mean(L.slice(-10).map(x=>x.r[2]))<3) continue; }
     else { if(L.length<4) continue; }
     const st=injIx[last.tid+'|'+normName(name)]||'';
     if(/out|doubtful|injured reserve|suspend|pup/i.test(st)) continue;
@@ -726,11 +744,12 @@ function buildBoard(lg,box,dvp,inj,slate,book){
     const role=rl.length>=6&&rS>0&&Math.abs(r3/rS-1)>=.25?{up:r3>rS,r3,rS,unit:FB(lg)?(pos==='QB'?'completions':'touches'):(lg==='nhl'?'min TOI':'min')}:null;
     const outs=[...((outTonight[last.tid])||[])].filter(x=>x!==pid);
     const mAvg=(DAY(lg))?mean(L.slice(-10).map(x=>x.r[2])):null;                 // minutes (TOI for NHL), for live pace
-    const bucket=lg==='nhl'?(pos==='G'?'G':pos==='D'?'D':'F'):BBL(lg)?('GFC'.includes(pos[0])?pos[0]:'F'):(pos==='FB'?'RB':pos);
+    const bucket=lg==='mlb'?(pos==='SP'?'SP':'B'):lg==='nhl'?(pos==='G'?'G':pos==='D'?'D':'F'):BBL(lg)?('GFC'.includes(pos[0])?pos[0]:'F'):(pos==='FB'?'RB':pos);
     const od=DV[nx.opp.id]&&DV[nx.opp.id][bucket];
     for(const M of MK[lg]){
       if(M.pos&&!M.pos.includes(bucket)) continue;
-      const vals=L.map(x=>M.f(x.r));
+      const LL=lg==='mlb'&&bucket==='SP'?L.filter(x=>x.pos==='SP'):L;
+      const vals=LL.map(x=>M.f(x.r));
       if(FB(lg)){ // only games where he had a real role for this market
         if(M.k==='rush_yds'&&mean(L.slice(-4).map(x=>x.r[5]))<(bucket==='QB'?4:8)) continue;
         if(['rec','rec_yds'].includes(M.k)&&mean(L.slice(-4).map(x=>x.r[11]))<3.5) continue;
@@ -790,7 +809,13 @@ S.live={}; S.liveTry={};
 function parseLiveBox(lg,js){
   const rows={};
   for(const b of ((js.boxscore||{}).players)||[]){
-    if(lg==='nhl'){
+    if(lg==='mlb'){
+      for(const st of b.statistics||[]){ const kind=String(st.type||st.name||'').toLowerCase(), ix={}; (st.keys||[]).forEach((k,i)=>ix[k]=i);
+        for(const a of st.athletes||[]){ const id=String((a.athlete||{}).id||''), x=a.stats||[]; if(!id||!x.length) continue;
+          const g=k=>ix[k]!=null?parseFloat(String(x[ix[k]]))||0:0, r=rows[id]||(rows[id]=[id,'',0,0,0,0,0,0,0,0,0,0,0,0]);
+          if(kind.startsWith('bat')){ r[2]=g('atBats'); r[3]=g('hits'); r[4]=g('runs'); r[5]=g('RBIs'); r[6]=g('homeRuns'); r[7]=g('walks'); r[8]=g('strikeouts'); }
+          else if(kind.startsWith('pitch')){ const ip=String(x[ix['fullInnings.partInnings']]||'0').split('.'); r[9]=(+ip[0]||0)*3+(+ip[1]||0); r[10]=g('strikeouts'); r[11]=g('earnedRuns'); r[12]=g('hits'); r[13]=g('pitches'); } } }
+    } else if(lg==='nhl'){
       for(const st of b.statistics||[]){ const ix={}; (st.keys||[]).forEach((k,i)=>ix[k]=i); const gk='saves' in ix;
         for(const a of st.athletes||[]){ const id=String((a.athlete||{}).id||''), x=a.stats||[]; if(!id||!x.length||rows[id]) continue;
           const g=k=>ix[k]!=null?parseFloat(String(x[ix[k]]))||0:0, t=ix.timeOnIce!=null?String(x[ix.timeOnIce]).split(':'):['0','0'];
@@ -1267,7 +1292,7 @@ function renderRecord(){
   const stB=p=>p.streak>=8?'8+ straight':p.streak>=6?'6-7 straight':p.streak>=4?'4-5 straight':'3 straight';
   const prB=p=>{ const q=prob(p.price!=null?p.price:p.fair); return q==null?null:q>=.667?'-200 or shorter':q>=.565?'-130 to -199':q>=.5?'-100 to -129':'plus money'; };
   let h=tiles+'<div class="rgrid">';
-  h+=table('By league',by(p=>LGS[p.lg]?LGS[p.lg].label:p.lg,['NBA','NFL','NHL','CFB','CBB']));
+  h+=table('By league',by(p=>LGS[p.lg]?LGS[p.lg].label:p.lg,['NBA','NFL','NHL','MLB','CFB','CBB']));
   h+=table('By board rank',by(p=>rk(p)<=5?'Top 5':rk(p)<=10?'6-10':'11-25',['Top 5','6-10','11-25']));
   h+=table('Over / under',by(p=>p.side==='over'?'Overs':'Unders',['Overs','Unders']));
   h+=table('By streak',by(stB,['3 straight','4-5 straight','6-7 straight','8+ straight']));
@@ -1320,7 +1345,7 @@ function startTicker(){
 /* ---------------- controls ---------------- */
 function renderControls(){
   const n=l=>l==='all'?S.props.filter(inAll).length:S.props.filter(p=>p.lg===l).length;
-  $('#lgChips').innerHTML=['all','nba','nfl','nhl','cfb','cbb'].filter(l=>l==='all'||l==='nba'||l==='nfl'||n(l)).map(l=>`<button class="chip" data-lg="${l}" aria-pressed="${S.lg===l}">${l==='all'?'All leagues':LGS[l].label}<span class="n">${n(l)}</span></button>`).join('');
+  $('#lgChips').innerHTML=['all','nba','nfl','nhl','mlb','cfb','cbb'].filter(l=>l==='all'||l==='nba'||l==='nfl'||n(l)).map(l=>`<button class="chip" data-lg="${l}" aria-pressed="${S.lg===l}">${l==='all'?'All leagues':LGS[l].label}<span class="n">${n(l)}</span></button>`).join('');
   const mk=[...new Map(S.props.filter(p=>S.lg==='all'?inAll(p):p.lg===S.lg).map(p=>[p.m.k,p.m.lb]))];
   $('#mkt').innerHTML='<option value="">All</option>'+mk.map(([k,lb])=>`<option value="${k}"${S.mkt===k?' selected':''}>${esc(lb)}</option>`).join('');
   if(S.mkt&&!mk.some(([k])=>k===S.mkt)) S.mkt='';
@@ -1384,7 +1409,7 @@ async function box(lg){
   return BX[lg]||{box:null,dvp:null};
 }
 function rebuild(){
-  const R=['nba','nfl','cfb','cbb','nhl'].map(lg=>BX[lg]?buildBoard(lg,BX[lg].box,BX[lg].dvp,S.inj,S.slate,S.book):{out:[],checked:0});
+  const R=['nba','nfl','cfb','cbb','nhl','mlb'].map(lg=>BX[lg]?buildBoard(lg,BX[lg].box,BX[lg].dvp,S.inj,S.slate,S.book):{out:[],checked:0});
   S.props=R.flatMap(r=>r.out); applyModel(S.props);
   $('#tPlayers').textContent=R.reduce((t,r)=>t+r.checked,0).toLocaleString();
   $('#tProps').textContent=S.props.length.toLocaleString();
@@ -1407,7 +1432,7 @@ async function load(){
   S.loadedAt=Date.now(); S.kalAt=kal&&kal.updated?new Date(kal.updated):null; S.dataAt=stamp||null; stampUpd();
   if(errs.length) $('#err').innerHTML=errs.map(x=>`<div class="err">${esc(x)}</div>`).join('');
   rebuild(); renderSlate();
-  const later=['nhl','cbb'].filter(lg=>S.slate.some(g=>g.lg===lg&&g.state!=='post'));
+  const later=['nhl','cbb','mlb'].filter(lg=>S.slate.some(g=>g.lg===lg&&g.state!=='post'));
   if(later.length){ await Promise.all(later.map(box)); rebuild(); }
 }
 // Board and Slate are separate pages (#board / #slate), so the slate isn't buried under the board.

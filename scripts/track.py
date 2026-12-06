@@ -17,7 +17,8 @@ NOW = dt.datetime.now(dt.timezone.utc)
 BB = {"pts": [3], "reb": [4], "ast": [5], "tpm": [6], "pra": [3, 4, 5], "pr": [3, 4], "pa": [3, 5], "ra": [4, 5]}
 FB = {"pass_yds": [3], "cmp": [2], "pass_td": [4], "rush_yds": [6], "rec": [8], "rec_yds": [9], "rr_yds": [6, 9], "atd": [7, 10]}
 NHL = {"sog": [5], "pts": [3, 4], "ast": [4], "saves": [6]}
-COLS = {"nba": BB, "cbb": BB, "nfl": FB, "cfb": FB, "nhl": NHL}
+MLB = {"hits": [3], "hrr": [3, 4, 5], "rbi": [5], "runs": [4], "hr": [6], "ks": [10], "outs": [9], "er": [11], "ha": [12]}
+COLS = {"nba": BB, "cbb": BB, "nfl": FB, "cfb": FB, "nhl": NHL, "mlb": MLB}
 
 def log(*a): print(*a, flush=True)
 def get(url):

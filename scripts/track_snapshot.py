@@ -30,7 +30,7 @@ def espn(route):
 PICK = """() => {
   const now = Date.now(), recs = {};
   Object.assign(S, {hit: 70, stk: 3, side: 'both', mkt: '', q: '', noChalk: true});
-  for (const lg of ['all', 'nba', 'nfl', 'nhl', 'cfb', 'cbb']) {
+  for (const lg of ['all', 'nba', 'nfl', 'nhl', 'mlb', 'cfb', 'cbb']) {
     S.lg = lg; const seen = new Set(), leads = [];
     for (const p of filtered()) { const k = p.lg + p.pid; if (seen.has(k)) continue; seen.add(k);
       if (p.game.state === 'pre' && p.game.date > now && p.game.date - now < 26 * 3600e3) leads.push(p); }
@@ -49,7 +49,7 @@ PICK = """() => {
 EXPORT_JS = """() => {
   Object.assign(S, {hit: 70, stk: 3, side: 'both', mkt: '', q: '', noChalk: true, mAgree: false});
   const games = {};
-  for (const lg of ['nba', 'nfl', 'nhl', 'cfb', 'cbb']) {
+  for (const lg of ['nba', 'nfl', 'nhl', 'mlb', 'cfb', 'cbb']) {
     S.lg = lg; const seen = new Set();
     for (const p of filtered()) {
       if (p.game.state === 'post') continue;
@@ -68,7 +68,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 400, "height": 900}, service_workers="block")
     pg.route("https://site.api.espn.com/**", espn)
     pg.goto(SITE + ("&" if "?" in SITE else "?") + "track=1")
-    pg.wait_for_function("typeof S!=='undefined' && S.loadedAt && ['cbb','nhl'].every(lg=>BX[lg] || !S.slate.some(g=>g.lg===lg&&g.state!=='post'))", timeout=90000)
+    pg.wait_for_function("typeof S!=='undefined' && S.loadedAt && ['cbb','nhl','mlb'].every(lg=>BX[lg] || !S.slate.some(g=>g.lg===lg&&g.state!=='post'))", timeout=90000)
     pg.wait_for_timeout(1500)
     if EXPORT:
         top = pg.evaluate(EXPORT_JS)
@@ -79,4 +79,4 @@ with sync_playwright() as p:
     picks = pg.evaluate(PICK)
     b.close()
 json.dump(picks, open(OUT, "w"))
-print(f"{len(picks)} picks logged:", {lg: sum(1 for x in picks if x['lg'] == lg) for lg in ('nba', 'nfl', 'nhl', 'cfb', 'cbb')})
+print(f"{len(picks)} picks logged:", {lg: sum(1 for x in picks if x['lg'] == lg) for lg in ('nba', 'nfl', 'nhl', 'mlb', 'cfb', 'cbb')})
