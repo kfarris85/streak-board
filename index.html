@@ -132,6 +132,21 @@ section{padding:18px 0 6px}
 .pk .ln.over i{color:var(--good)} .pk .ln.under i{color:var(--purple)}
 .ol{width:14px;height:14px;object-fit:contain;vertical-align:-3px;margin-right:2px}
 .alts.in-card{padding-left:0}
+.spl{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 6px}
+.chip.sm{padding:3px 9px;font-size:11.5px}
+.spsum{font-size:12.5px;color:var(--muted);margin-bottom:4px} .spsum b{color:var(--ink)}
+.cfa{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}
+@media (max-width:560px){ .cfa{grid-template-columns:1fr} }
+.cfa>div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.cfa h5{margin:0 0 4px;font:700 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase}
+.cfa>div:first-child h5{color:var(--good)} .cfa>div:last-child h5{color:var(--bad)}
+.cfa ul{margin:0;padding-left:16px;font-size:12.5px;line-height:1.45} .cfa li+li{margin-top:3px}
+.vrow{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.vrow:last-child{border-bottom:0}
+.vrow .who b{display:block;font-size:14px} .vrow .who small{color:var(--muted);font-size:12px}
+.vrow .ed{text-align:right;font:700 15px var(--f-mono);color:var(--good)} .vrow .ed small{display:block;font:500 11px var(--f-body);color:var(--muted)}
+.vdet{padding:0 10px 10px;background:var(--panel2)}
+.lvt .pace{font-weight:600;color:var(--muted);white-space:nowrap}
 .star{border:0;background:none;font-size:19px;line-height:1;padding:0 4px 0 0;cursor:pointer;color:var(--muted);vertical-align:-2px}
 .star[aria-pressed="true"]{color:var(--accent)}
 .myn{display:inline-block;min-width:16px;margin-left:4px;padding:1px 5px;border-radius:999px;background:var(--accent);color:#fff;font:700 10.5px/1.3 var(--f-body);text-align:center}
@@ -303,7 +318,7 @@ footer p{margin:4px 0}
       <h1>Streak<span>Board</span></h1>
       <div class="upd"><span class="t" id="upd">Loading…</span><button class="btn" id="refresh">Refresh</button></div>
     </div>
-    <nav class="nav"><a href="#board" data-nav="board">Board</a><a href="#slate" data-nav="slate">Slate</a><a href="#picks" data-nav="picks">★ Picks<span class="myn" id="myN"></span></a><a href="#record" data-nav="record">Record</a><a href="https://kfarris85.github.io/dashboard/" title="Game Center">Dash&nbsp;↗</a></nav>
+    <nav class="nav"><a href="#board" data-nav="board">Board</a><a href="#slate" data-nav="slate">Slate</a><a href="#picks" data-nav="picks">★ Picks<span class="myn" id="myN"></span></a><a href="#value" data-nav="value">Value</a><a href="#record" data-nav="record">Record</a><a href="https://kfarris85.github.io/dashboard/" title="Game Center">Dash&nbsp;↗</a></nav>
   </div>
 </header>
 <div class="ticker" id="ticker" hidden><div class="track" id="track"></div></div>
@@ -347,6 +362,12 @@ footer p{margin:4px 0}
     <div class="sh"><div><div class="eyebrow">Your list</div><h3>My Picks</h3>
       <p>Tap ☆ on any board row to add it here. Live numbers update during games, finals grade themselves. Saved on this phone/browser only.</p></div></div>
     <div id="myOut"></div>
+  </section>
+  <section id="value" data-page="value" hidden>
+    <div class="sh"><div><div class="eyebrow">Positive edge</div><h3>Value</h3>
+      <p>Every prop with a real Kalshi price where his chance (hit history + projection) beats the price. Edge = his chance minus the price's chance. Est. lines aren't priced, so they're not here.</p></div></div>
+    <div class="chips" id="vChips" style="margin-bottom:10px"></div>
+    <div id="valueOut"></div>
   </section>
   <section id="record" data-page="record" hidden>
     <div class="sh"><div><div class="eyebrow">How the board has done</div><h3>Track Record</h3>
@@ -476,7 +497,8 @@ function parseEvent(lg,e){
   const cs=comp.competitors||[]; const H=cs.find(c=>c.homeAway==='home'), A=cs.find(c=>c.homeAway==='away'); if(!H||!A) return null;
   const tm=c=>({id:String(c.team.id),abbr:c.team.abbreviation,name:c.team.shortDisplayName||c.team.name,nick:c.team.name||'',full:c.team.displayName,logo:c.team.logo||(c.team.logos&&c.team.logos[0]&&c.team.logos[0].href)||'',score:c.score,rank:(c.curatedRank&&c.curatedRank.current<=25)?c.curatedRank.current:null});
   const st=(e.status&&e.status.type)||{};
-  return {lg,id:String(e.id),date:new Date(e.date),state:st.state||'pre',detail:st.shortDetail||'',home:tm(H),away:tm(A),odds:oddsOf(comp)};
+  const stt=e.status||{}, cm=String(stt.displayClock||'').split(':');
+  return {lg,id:String(e.id),date:new Date(e.date),state:st.state||'pre',detail:st.shortDetail||'',period:stt.period||0,clockMin:(+cm[0]||0)+(+cm[1]||0)/60,home:tm(H),away:tm(A),odds:oddsOf(comp)};
 }
 async function loadSlate(){
   const now=new Date(), t0=ymd(now), t1=ymd(new Date(now.getTime()+86400000));
@@ -620,7 +642,7 @@ function buildBoard(lg,box,dvp,inj,slate,book){
   for(const gid of gids){ const G=box.games[gid];
     for(const [tid,T] of Object.entries(G.t||{})) for(const r of (T.p||[])){
       const rr=r.map((x,i)=>i<2?x:(+x||0));
-      (logs[r[0]]||(logs[r[0]]=[])).push({d:G.d,tid,opp:T.opp,pos:r[1],r:rr});
+      (logs[r[0]]||(logs[r[0]]=[])).push({d:G.d,tid,opp:T.opp,pos:r[1],r:rr,home:G.h?tid===G.h:null});
     }
   }
   const DV=(dvp&&dvp.teams)||{};
@@ -638,6 +660,8 @@ function buildBoard(lg,box,dvp,inj,slate,book){
     const st=injIx[last.tid+'|'+normName(name)]||'';
     if(/out|doubtful|injured reserve|suspend|pup/i.test(st)) continue;
     checked++;
+    const glog=L.map(x=>({opp:abbr[x.opp]||'',oid:x.opp,d:x.d,home:x.home}));   // shared by all his props (chart splits)
+    const mAvg=(DAY(lg))?mean(L.slice(-10).map(x=>x.r[2])):null;                 // minutes (TOI for NHL), for live pace
     const bucket=lg==='nhl'?(pos==='G'?'G':pos==='D'?'D':'F'):BBL(lg)?('GFC'.includes(pos[0])?pos[0]:'F'):(pos==='FB'?'RB':pos);
     const od=DV[nx.opp.id]&&DV[nx.opp.id][bucket];
     for(const M of MK[lg]){
@@ -675,7 +699,7 @@ function buildBoard(lg,box,dvp,inj,slate,book){
         score-=Math.max(0,(price!=null?amToProb(price):p)-.70)*120; // heavy chalk sinks
         out.push({lg,pid,name,pos:bucket,team:nx.me.abbr||abbr[last.tid],opp:nx.opp.abbr,oppName:nx.opp.name||nx.opp.abbr,oppLogo:nx.opp.logo||'',home:nx.home,game:nx.g,m:M,side,line,book:bk?bk.book:null,price,fair:probToAm(p),p,
           edge:price!=null?p-amToProb(price):null,gap,r10,r5,rs,n:vals.length,streak,score,proj,seasonM,l5M,rank,rankN,inj:st,
-          vals,sd,rungs:bk&&bk.rungs||null,last10:L.slice(-10).map(x=>({v:M.f(x.r),opp:abbr[x.opp]||'',d:x.d})),dots:l10});
+          vals,sd,glog,mAvg,oppId:nx.opp.id,rungs:bk&&bk.rungs||null,last10:L.slice(-10).map(x=>({v:M.f(x.r),opp:abbr[x.opp]||'',d:x.d})),dots:l10});
       }
     }
   }
@@ -751,7 +775,13 @@ function liveOf(p){
   const c=S.live[p.lg+p.game.id]; if(!c||p.game.state==='pre') return null;
   const row=c.rows[p.pid]; const v=row?p.m.f(row):0; const fin=p.game.state==='post';
   const over=p.side==='over', hit=over?v>p.line:v<p.line, done=over?v>p.line:v>p.line; // over cashes early; under busts early
-  return {v,fin,hit,done,played:!!row};
+  // pace: basketball/hockey by his minutes vs his usual minutes; football by game clock
+  let pace=null;
+  if(row&&!fin){
+    if(DAY(p.lg)&&p.mAvg){ const mn=row[2]; if(mn>=6&&mn<p.mAvg) pace=v*p.mAvg/mn; }
+    else if(FB(p.lg)&&p.game.period){ const frac=((p.game.period-1)*15+(15-(p.game.clockMin||0)))/60; if(frac>=.2&&frac<1) pace=v/frac; }
+  }
+  return {v,fin,hit,done,played:!!row,pace};
 }
 const liveH=p=>{ const L=liveOf(p); if(!L) return '';
   const unit=p.m.lb.replace(/^Anytime TD$/,'TD');
@@ -762,16 +792,66 @@ const liveH=p=>{ const L=liveOf(p); if(!L) return '';
   else if(p.side==='over'){ st=L.hit?'✓ Cashed':`needs ${need} more`; cls=L.hit?'ok':''; }
   else { st=L.done?'✗ Over the line':`room for ${Math.floor(p.line)-L.v}`; cls=L.done?'no':'ok-soft'; }
   const pctW=Math.min(100,Math.round(100*L.v/Math.max(p.line,.5)));
-  return `<div class="lvt ${cls}"><span class="lvv">${L.fin?'Final':'● Live'} · <b>${L.v}</b> ${esc(unit)}</span><span class="lvb"><i style="width:${pctW}%"></i><em style="left:${Math.min(100,Math.round(100*p.line/Math.max(p.line,.5)))}%"></em></span><span class="lvs">${st}</span></div>`; };
+  const paceH=L.pace!=null&&!L.done&&!(p.side==='over'&&L.hit)?` <span class="pace">· pace ${L.pace.toFixed(p.line<5?1:0)}</span>`:'';
+  return `<div class="lvt ${cls}"><span class="lvv">${L.fin?'Final':'● Live'} · <b>${L.v}</b> ${esc(unit)}${paceH}</span><span class="lvb"><i style="width:${pctW}%"></i><em style="left:${Math.min(100,Math.round(100*p.line/Math.max(p.line,.5)))}%"></em></span><span class="lvs">${st}</span></div>`; };
 const dotsH=p=>`<div class="dots" title="Last ${p.dots.length}, oldest first">${p.dots.map(h=>`<i class="dot${h?' h':''}"></i>`).join('')}</div>`;
 const modelTag=p=>p.model&&p.model.agree?`<span class="tag mdl" title="${p.model.txt}">✓ model</span>`:p.model&&p.model.against?`<span class="tag mdlx" title="${p.model.txt}">model ✗</span>`:'';
 const matchTag=p=>modelTag(p)+matchTag0(p);
 const matchTag0=p=>{ if(p.rank==null) return ''; const n=p.rankN||30, soft=p.rank>n*.66, hard=p.rank<=n*.33; const good=p.side==='over'?soft:hard, bad=p.side==='over'?hard:soft;
   return `<span class="tag" style="background:var(--${good?'good':bad?'bad':'panel2'}-soft,var(--panel2));color:var(--${good?'good':bad?'bad':'muted'})">${esc(p.opp)} D #${p.rank}</span>`; };
+/* chart splits: L5 · L10 · L20 · Season · vs tonight's opponent · Home · Away */
+S.dsp=store.get('dsp')||'l10';
+function splitIdx(p,k){
+  const n=p.vals.length, all=[...Array(n).keys()], G=p.glog||[];
+  if(k==='l5') return all.slice(-5); if(k==='l20') return all.slice(-20); if(k==='all') return all;
+  if(k==='opp') return all.filter(i=>G[i]&&String(G[i].oid)===String(p.oppId));
+  if(k==='home') return all.filter(i=>G[i]&&G[i].home===true);
+  if(k==='away') return all.filter(i=>G[i]&&G[i].home===false);
+  return all.slice(-10);
+}
+function splitsH(p){
+  const G=p.glog||[], hasHA=G.some(x=>x.home!=null), opp=splitIdx(p,'opp').length;
+  const opts=[['l5','L5'],['l10','L10'],['l20','L20'],['all','Season'],...(opp?[['opp','vs '+(p.opp||'opp')]]:[]),...(hasHA?[['home','Home'],['away','Away']]:[])];
+  const k=opts.some(o=>o[0]===S.dsp)?S.dsp:'l10';
+  return {k,html:`<div class="spl">${opts.map(([v,l])=>`<button type="button" class="chip sm" data-dsp="${v}" aria-pressed="${v===k}">${esc(l)}${v==='opp'?` (${opp})`:''}</button>`).join('')}</div>`};
+}
+const median=a=>{ const b=[...a].sort((x,y)=>x-y), m=b.length>>1; return b.length?(b.length%2?b[m]:(b[m-1]+b[m])/2):0; };
+function caseFA(p){
+  const over=p.side==='over', dir=over?1:-1, fo=[], ag=[];
+  const ln=p.line, hitF=v=>over?v>ln:v<ln, vals=p.vals, l10=vals.slice(-10);
+  const h10=l10.filter(hitF).length, unit=Math.max(1,ln*.1);
+  if(h10>=7) fo.push(`Cleared ${over?'over':'under'} ${ln} in <b>${h10} of his last ${l10.length}</b>${p.streak>=3?`, ${p.streak} straight`:''}.`);
+  const md=median(l10), gapA=(p.l5M-ln)*dir, gapS=(p.seasonM-ln)*dir;
+  if(gapA>unit&&gapS>0) fo.push(`Room on the line: last-5 average <b>${p.l5M.toFixed(1)}</b> and season <b>${p.seasonM.toFixed(1)}</b> both sit ${over?'above':'below'} ${ln}.`);
+  else if(gapS<0) ag.push(`His season average (${p.seasonM.toFixed(1)}) is on the wrong side of ${ln}${gapA>0?', so the recent run is above his norm':''}.`);
+  const N=p.rankN||30;
+  if(p.rank!=null){ const soft=over?p.rank>N*2/3:p.rank<=N/3, tough=over?p.rank<=N/3:p.rank>N*2/3;
+    if(soft) fo.push(`Matchup: ${esc(p.opp)} ranks #${p.rank} of ${N} vs ${esc(p.pos)}s (1 = allows least), ${over?'a soft spot':'a tough one for scoring'}.`);
+    if(tough) ag.push(`Matchup: ${esc(p.opp)} ranks #${p.rank} of ${N} vs ${esc(p.pos)}s, ${over?'one of the stingier defenses':'one of the softer ones'}.`); }
+  const oi=splitIdx(p,'opp'); if(oi.length>=2){ const v=oi.map(i=>vals[i]), hh=v.filter(hitF).length;
+    (hh/v.length>=.67?fo:hh/v.length<=.34?ag:[]).push(`Vs ${esc(p.opp)} this season: ${hh} of ${v.length} (${v.join(', ')}).`); }
+  const hk=p.home?'home':'away', hi=splitIdx(p,hk); if(hi.length>=4){ const r=hi.filter(i=>hitF(vals[i])).length/hi.length;
+    if(r>=.75) fo.push(`${p.home?'At home':'On the road'} he's hit ${Math.round(r*100)}% (${hi.length} games).`); else if(r<=.45) ag.push(`${p.home?'At home':'On the road'} he's hit only ${Math.round(r*100)}% (${hi.length} games).`); }
+  if(p.model&&p.model.agree) fo.push(`Your game model agrees: ${p.model.txt}.`); else if(p.model&&p.model.against) ag.push(`Your game model leans the other way: ${p.model.txt}.`);
+  if(p.edge!=null){ if(p.edge>=.03) fo.push(`Priced below his chance: ${Math.round(p.p*100)}% vs ${esc(p.book)} ${amTxt(p.price)} (${Math.round(amToProb(p.price)*100)}%).`); else if(p.edge<=-.03) ag.push(`${esc(p.book)} ${amTxt(p.price)} already prices in more than his ${Math.round(p.p*100)}%.`); }
+  const thin=l10.filter(v=>hitF(v)&&Math.abs(v-ln)<=unit).length;
+  if(thin>=2&&ln>=4) ag.push(`Thin margin: ${thin} of his hits cleared by ${unit<=1?'1 or less':'~'+unit.toFixed(0)+' or less'}.`);
+  const near=l10.filter(v=>!hitF(v)).map(v=>v);
+  if(near.length) ag.push(`Misses in the last ${l10.length}: ${near.join(', ')}.`);
+  if(p.n<10) ag.push(`Small sample: only ${p.n} games this season.`);
+  if(/quest|doubt|day/i.test(p.inj)) ag.push(`Listed ${esc(p.inj)}: minutes could be limited.`);
+  if(p.gap) ag.push(`The ${esc(p.book)} line is far from his projection (${p.proj.toFixed(1)}): the market may know about a role change.`);
+  if(amToProb(p.price!=null?p.price:p.fair)>=.72) ag.push(`Chalky: at ${amTxt(p.price!=null?p.price:p.fair)} there's little payout for the risk.`);
+  if(!fo.length) fo.push('Nothing stands out beyond the hit rate.');
+  if(!ag.length) ag.push('No red flags in the numbers. Check late injury news.');
+  return `<div class="cfa"><div><h5>Why it could hit</h5><ul>${fo.slice(0,4).map(x=>`<li>${x}</li>`).join('')}</ul></div><div><h5>Why it could miss</h5><ul>${ag.slice(0,4).map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`;
+}
 function detail(p){
-  const vals=p.last10.map(x=>x.v), mx=Math.max(...vals,p.line*1.4,1);
-  const lnPos=100-(p.line/mx*100);
-  const bars=p.last10.map(x=>{const h=p.side==='over'?x.v>p.line:x.v<p.line; return `<div class="bar1${h?' h':''}"><em>${x.v}</em><i style="height:${Math.max(3,x.v/mx*100)}%"></i></div>`}).join('');
+  const sp=splitsH(p), idx=splitIdx(p,sp.k), sub=idx.map(i=>({v:p.vals[i],opp:(p.glog&&p.glog[i]&&p.glog[i].opp)||'',home:p.glog&&p.glog[i]&&p.glog[i].home}));
+  const chart=sub.slice(-20), vals=chart.map(x=>x.v), mx=Math.max(...vals,p.line*1.4,1);
+  const lnPos=100-(p.line/mx*100), hitF=v=>p.side==='over'?v>p.line:v<p.line;
+  const sv=sub.map(x=>x.v), sh=sv.filter(hitF).length;
+  const bars=chart.map(x=>{const h=hitF(x.v); return `<div class="bar1${h?' h':''}"><em>${x.v}</em><i style="height:${Math.max(3,x.v/mx*100)}%"></i></div>`}).join('');
   const why=[];
   if(p.streak>=3) why.push(`<b>${p.streak} straight</b> ${p.side==='over'?'over':'under'} ${p.line}`);
   why.push(`hit in <b>${Math.round(p.r10*p.dots.length)} of last ${p.dots.length}</b>`);
@@ -780,8 +860,11 @@ function detail(p){
   if(/quest|prob|day|doubt/i.test(p.inj)) why.push(`listed <b>${esc(p.inj)}</b>`);
   if(p.model) why.push(`${p.model.agree?'<b style="color:var(--good)">model agrees</b>: ':p.model.against?'<b style="color:var(--bad)">model leans the other way</b>: ':''}${p.model.txt}`);
   return `<div class="det">
+    ${sp.html}
+    <div class="spsum">${sub.length?`Hit <b>${sh} of ${sub.length}</b> (${Math.round(100*sh/sub.length)}%) · avg <b>${mean(sv).toFixed(1)}</b> · median <b>${median(sv)}</b>${sub.length>20?' · chart shows the last 20':''}`:'No games in this split yet.'}</div>
     <div class="bars"><div class="ln" style="top:calc(14px + ${lnPos}% * (106/120))"><span>${p.line}</span></div>${bars}</div>
-    <div class="bx">${p.last10.map(x=>`<span>${esc(x.opp)}</span>`).join('')}</div>
+    <div class="bx">${chart.map(x=>`<span>${x.home===false?'@':''}${esc(x.opp)}</span>`).join('')}</div>
+    ${caseFA(p)}
     <div class="mgrid">
       <div><b>${p.proj.toFixed(1)}</b><span>projection</span></div>
       <div><b>${p.seasonM.toFixed(1)}</b><span>season avg (${p.n} g)</span></div>
@@ -880,6 +963,21 @@ function renderGS(){
     }
   }
   $('#gsIn').innerHTML=h;
+}
+
+/* ---------------- Value: Kalshi-priced props sorted by edge ---------------- */
+S.vmin=+(store.get('vmin')||3); S.vOpen=null;
+function renderValue(){
+  const out=$('#valueOut'); if(!out) return;
+  $('#vChips').innerHTML=[0,3,5,8].map(v=>`<button class="chip" data-vmin="${v}" aria-pressed="${S.vmin===v}">${v?v+'%+ edge':'Any edge'}</button>`).join('');
+  const ps=S.props.filter(p=>p.edge!=null&&p.edge*100>=S.vmin-1e-9&&p.edge>0&&p.game.state==='pre'&&!p.gap).sort((a,b)=>b.edge-a.edge).slice(0,60);
+  if(!S.props.length){ out.innerHTML='<div class="board empty">Loading…</div>'; return; }
+  if(!ps.length){ out.innerHTML=`<div class="board empty">No Kalshi-priced props at ${S.vmin}%+ edge right now. Kalshi lists props mostly for NBA and NFL, and they update every 30 minutes.</div>`; return; }
+  out.innerHTML='<div class="mpl">'+ps.map(p=>{ const k=myKey(p), op=S.vOpen===k;
+    return `<div class="vrow" data-vk="${esc(k)}">${starH(p)}<div class="who"><b>${esc(p.name)} <span style="font-weight:500;color:var(--muted)">${esc(p.team)} ${p.home?'vs':'@'} ${esc(p.opp)}</span></b>
+      <small>${esc(LGS[p.lg].label)} · ${esc(p.m.lb)} <b style="color:var(--ink)">${p.side==='over'?'o':'u'}${p.line}</b> · ${esc(p.book)} ${amTxt(p.price)} (${Math.round(amToProb(p.price)*100)}%) · his ${Math.round(p.p*100)}% · L10 ${pct(p.r10)}${p.streak>=3?' · 🔥'+p.streak:''} ${modelTag(p)}</small></div>
+      <div class="ed">+${(p.edge*100).toFixed(1)}%<small>${esc(tFmt(p.game.date))}</small></div></div>${op?`<div class="vdet">${detail(p)}</div>`:''}`; }).join('')+'</div>'+
+    '<p class="note" style="margin-top:8px">His chance blends his hit rates with the projection and is shrunk toward 50/50; small edges are inside the noise. Stats only, not betting advice.</p>';
 }
 
 /* ---------------- My Picks ---------------- */
@@ -1093,6 +1191,9 @@ document.addEventListener('click',e=>{
   if(t.dataset.gk){ S.gsOpen=S.gsOpen===t.dataset.gk?null:t.dataset.gk; renderGS(); return; }
   if(t.dataset.unstar){ S.my=S.my.filter(x=>x.k!==t.dataset.unstar); saveMy(); renderMy(); return; }
   if(t.id==='myClear'){ S.my=S.my.filter(x=>!x.res); saveMy(); renderMy(); return; }
+  if(t.dataset.dsp){ e.stopPropagation(); S.dsp=t.dataset.dsp; store.set('dsp',S.dsp); renderBoard(); renderGS(); return; }
+  if(t.dataset.vmin!=null){ S.vmin=+t.dataset.vmin; store.set('vmin',String(S.vmin)); renderValue(); return; }
+  if(t.dataset.vk){ S.vOpen=S.vOpen===t.dataset.vk?null:t.dataset.vk; renderValue(); return; }
   if(t.dataset.lg){ S.lg=t.dataset.lg; store.set('lg',S.lg); S.shown=25; renderControls(); renderBoard(); return; }
   if(t.dataset.rc){ S.rcRange=t.dataset.rc; store.set('rcRange',S.rcRange); renderRecord(); return; }
   if(t.dataset.sl){ S.slLg=t.dataset.sl; store.set('slLg',S.slLg); renderSlate(); return; }
@@ -1137,7 +1238,7 @@ function rebuild(){
   S.props=R.flatMap(r=>r.out); applyModel(S.props);
   $('#tPlayers').textContent=R.reduce((t,r)=>t+r.checked,0).toLocaleString();
   $('#tProps').textContent=S.props.length.toLocaleString();
-  renderControls(); renderBoard(); renderTicker(); renderSlate(); renderGS(); updMyBadge(); if(location.hash==='#picks') renderMy(); pollLive();
+  renderControls(); renderBoard(); renderTicker(); renderSlate(); renderGS(); updMyBadge(); if(location.hash==='#value') renderValue(); if(location.hash==='#picks') renderMy(); pollLive();
 }
 async function load(){
   $('#upd').textContent='Loading…'; $('#err').innerHTML='';
@@ -1161,11 +1262,12 @@ async function load(){
 }
 // Board and Slate are separate pages (#board / #slate), so the slate isn't buried under the board.
 function route(){
-  const pg={'#slate':'slate','#record':'record','#picks':'picks'}[location.hash]||'board';
+  const pg={'#slate':'slate','#record':'record','#picks':'picks','#value':'value'}[location.hash]||'board';
   document.querySelectorAll('[data-page]').forEach(el=>el.hidden=el.dataset.page!==pg);
   document.querySelectorAll('[data-nav]').forEach(a=>{ if(a.dataset.nav===pg) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   document.title={slate:'The Slate · Streak Board',record:'Track Record · Streak Board',picks:'My Picks · Streak Board'}[pg]||'Streak Board';
   if(pg==='picks'){ renderMy(); pollLive(); }
+  if(pg==='value') renderValue();
   if(pg==='record') loadRecord();
   if(pg==='board'&&S.props.length) pollLive();
 }
@@ -1184,7 +1286,7 @@ setInterval(async()=>{
   const got=(await Promise.all(lgs.map(lg=>soft(getJSON(espnUrl(lg,LGS[lg].wk?null:t0))).then(j=>((j&&j.events)||[]).map(e=>parseEvent(lg,e)).filter(Boolean)))) ).flat();
   if(!got.length) return;
   const by=new Map(got.map(g=>[g.lg+g.id,g]));
-  for(const g of S.slate){ const n=by.get(g.lg+g.id); if(n){ g.state=n.state; g.detail=n.detail; g.home.score=n.home.score; g.away.score=n.away.score; } }
+  for(const g of S.slate){ const n=by.get(g.lg+g.id); if(n){ g.state=n.state; g.detail=n.detail; g.period=n.period; g.clockMin=n.clockMin; g.home.score=n.home.score; g.away.score=n.away.score; } }
   S.scoresAt=Date.now(); renderSlate(); stampUpd(); renderBoard();
 },60e3);
 setInterval(()=>{ if(!document.hidden) stampUpd(); },60e3);
