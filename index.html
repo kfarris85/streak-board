@@ -356,17 +356,6 @@ body.drawer .side{transform:none} body.drawer .scrim{opacity:1;pointer-events:au
   .scrim,.hb{display:none}
   body{padding-left:220px}
 }
-/* green = 5 most likely on the board, purple = Kalshi edge >=5% (dashboard colors) */
-.br.top{box-shadow:inset 4px 0 0 var(--good);background:linear-gradient(90deg,var(--good-soft),transparent 55%)}
-.br.val{box-shadow:inset 4px 0 0 var(--purple);background:linear-gradient(90deg,var(--purple-soft),transparent 55%)}
-.br.top.val{box-shadow:inset 4px 0 0 var(--good),inset 8px 0 0 var(--purple)}
-.card.top{border-color:var(--good);box-shadow:0 0 0 3px var(--good-soft)}
-.card.val{border-color:var(--purple);box-shadow:0 0 0 3px var(--purple-soft)}
-.card.top.val{border-color:var(--good);box-shadow:0 0 0 3px var(--purple-soft)}
-.hl{display:inline-flex;align-items:center;gap:4px;font:700 10px/1 var(--f-body);letter-spacing:.07em;text-transform:uppercase;padding:4px 7px;border-radius:999px;white-space:nowrap}
-.hl.t{color:var(--good);background:var(--good-soft)} .hl.v{color:var(--purple);background:var(--purple-soft)}
-.hls{display:flex;flex-wrap:wrap;gap:5px}
-.legend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin-top:8px}
 </style>
 </head>
 <body>
@@ -926,13 +915,7 @@ const liveH=p=>{ const L=liveOf(p); if(!L) return '';
 const dotsH=p=>`<div class="dots" title="Last ${p.dots.length}, oldest first">${p.dots.map(h=>`<i class="dot${h?' h':''}"></i>`).join('')}</div>`;
 const modelTag=p=>p.model&&p.model.agree?`<span class="tag mdl" title="${p.model.txt}">✓ model</span>`:p.model&&p.model.against?`<span class="tag mdlx" title="${p.model.txt}">model ✗</span>`:'';
 const ctxTag=p=>(p.wo?`<span class="tag wo" title="${esc(p.wo.name)} out tonight: ${p.wo.hits}/${p.wo.n} without him">${esc(p.wo.name.split(' ').pop())} out</span>`:'')+(p.role?`<span class="tag ${p.role.up?'rup':'rdn'}" title="${p.role.r3.toFixed(1)} ${p.role.unit} last 3 vs ${p.role.rS.toFixed(1)} season">role ${p.role.up?'▲':'▼'}</span>`:'');
-const TOPN=5, VAL_MIN=.05;
-function topKeys(){ const f=filtered(), k=f.map(myKey).join('|'); if(S._tk&&S._tk.k===k) return S._tk.s;
-  const s=new Set(f.filter(p=>p.game.state==='pre').sort((a,b)=>b.p-a.p).slice(0,TOPN).map(myKey)); S._tk={k,s}; return s; }
-const isTop=p=>topKeys().has(myKey(p)), isVal=p=>p.edge!=null&&p.edge>=VAL_MIN;
-const hlC=p=>(isTop(p)?' top':'')+(isVal(p)?' val':'');
-const hlTags=p=>(isTop(p)?'<span class="hl t">▲ Most likely</span>':'')+(isVal(p)?`<span class="hl v">◆ Best value +${(p.edge*100).toFixed(0)}%</span>`:'');
-const matchTag=p=>hlTags(p)+ctxTag(p)+modelTag(p)+matchTag0(p);
+const matchTag=p=>ctxTag(p)+modelTag(p)+matchTag0(p);
 const matchTag0=p=>{ if(p.rank==null) return ''; const n=p.rankN||30, soft=p.rank>n*.66, hard=p.rank<=n*.33; const good=p.side==='over'?soft:hard, bad=p.side==='over'?hard:soft;
   return `<span class="tag" style="background:var(--${good?'good':bad?'bad':'panel2'}-soft,var(--panel2));color:var(--${good?'good':bad?'bad':'muted'})">${esc(p.opp)} D #${p.rank}</span>`; };
 /* ---------- teammates: with / without ---------- */
@@ -1079,7 +1062,7 @@ function renderBoard(){
   if(S.view==='list'){
     h='<div class="board"><div class="bh"><span>#</span><span>Player</span><span>Pick</span><span>Odds</span><span>Hit L10</span><span>Form</span></div>';
     shown.forEach((p,i)=>{ const k=key(p), op=S.open===k;
-      h+=`<div class="br${op?' open':''}${hlC(p)}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
+      h+=`<div class="br${op?' open':''}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
         <span class="rk">${String(i+1).padStart(2,'0')}</span>
         <div class="pl"><b>${starH(p)}${esc(p.name)}</b><small>${meta(p)}</small></div>
         <div class="pk"><div class="mk">${esc(p.m.lb)} ${lnTag(p)}</div>${lnH(p)}</div>
@@ -1092,7 +1075,7 @@ function renderBoard(){
   } else {
     h='<div class="cards">';
     shown.forEach((p,i)=>{ const k=key(p), op=S.open===k;
-      h+=`<div class="card${op?' open':''}${hlC(p)}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
+      h+=`<div class="card${op?' open':''}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
         <div class="top"><div class="pl"><b>${starH(p)}${String(i+1).padStart(2,'0')} · ${esc(p.name)}</b><small>${meta(p)}</small></div><div class="hit" style="text-align:right"><b>${pct(p.r10)}</b><small>HIT L10</small></div></div>
         <div class="big"><div class="pk"><div class="mk">${esc(p.m.lb)} ${lnTag(p)}</div>${lnH(p)}</div><div class="od" style="text-align:right">${oddsCell(p)}</div></div>
         <div class="form cf">${dotsH(p)}<span class="stk">${p.streak>=2?'🔥 '+p.streak+' straight':''}</span>${matchTag(p)}</div>
