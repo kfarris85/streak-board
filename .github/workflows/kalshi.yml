@@ -1,8 +1,9 @@
 name: Kalshi lines
 on:
-  schedule:
-    - cron: "7,37 13-23 * * *"   # every 30 min, 7am-6pm Central
-    - cron: "7 0-4 * * *"        # hourly through the evening slate
+  # Started on time by the Streak Board Clock (scripts/clock.py reads the '# clock:' lines, UTC cron).
+  # GitHub's own schedule ran these hours late or not at all (Dec 7-8 2026: Kalshi 2 of 30 runs).
+    # clock: '7,37 13-23 * * *'   # every 30 min, 7am-6pm Central
+    # clock: '7 0-4 * * *'        # hourly through the evening slate
   workflow_dispatch:
 permissions:
   contents: write

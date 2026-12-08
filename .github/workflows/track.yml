@@ -2,8 +2,9 @@ name: Track record
 # 10:30 AM Central daily: grade yesterday's logged picks against the box scores (updated 5:40 AM),
 # then log today's board (top 25 players per league, default filters) into data/track.json.
 on:
-  schedule:
-    - cron: "30 16 * * *"
+  # Started on time by the Streak Board Clock (scripts/clock.py reads the '# clock:' lines, UTC cron).
+  # GitHub's own schedule ran these hours late or not at all (Dec 7-8 2026: Kalshi 2 of 30 runs).
+    # clock: '30 16 * * *'
   workflow_dispatch:
 permissions:
   contents: write

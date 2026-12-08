@@ -1,0 +1,37 @@
+name: Streak Board Clock
+
+# GitHub skips most cron runs of frequent schedules (Dec 4 2026: Live Lines & Alerts ran 17 of 96
+# times in a day, Dashboard Data Publish 5 of 26). Runs started on demand aren't dropped, so this one
+# long job wakes every minute and starts those two workflows at their exact times (scripts/clock.py).
+# Each run lasts ~5h40m (GitHub's limit is 6h), then starts the next one. The schedule below only
+# restarts the chain if it ever breaks; the concurrency group keeps a single Clock running.
+# Free on a public repository (Actions minutes are not counted for public repos).
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: clock
+  cancel-in-progress: false
+
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start Kalshi, export and track jobs on time
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/clock.py --minutes 340
+      - name: Phone alert if the clock failed
+        if: failure()
+        run: |
+          curl -s -m 20 -H "Title: Dashboard job failed: ${{ github.workflow }}" -H "Priority: high" -H "Tags: warning" \
+            -d "Open the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            "https://ntfy.sh/kfarris-models-47a9150568a2" || true

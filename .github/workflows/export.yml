@@ -1,9 +1,10 @@
 name: Board export
 # Every 2 hours, 7 AM - 11 PM Central: the top Streak Board props per game, for the dashboard's game cards.
 on:
-  schedule:
-    - cron: "20 13-23/2 * * *"
-    - cron: "20 1,3,5 * * *"
+  # Started on time by the Streak Board Clock (scripts/clock.py reads the '# clock:' lines, UTC cron).
+  # GitHub's own schedule ran these hours late or not at all (Dec 7-8 2026: Kalshi 2 of 30 runs).
+    # clock: '20 13-23/2 * * *'
+    # clock: '20 1,3,5 * * *'
   workflow_dispatch:
 permissions:
   contents: write
