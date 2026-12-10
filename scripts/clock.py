@@ -64,10 +64,18 @@ def ran_since(wf, t):
     return r.returncode != 0 or (r.stdout.strip() or "0") != "0"   # on an API error assume it ran (no double start)
 
 def dispatch(wf, extra, now):
+    """Start one workflow. GitHub's API throws the odd 500/503 (Dec 9-10 2026), so retry
+    before calling it a failure: tries at +0s, +20s, +60s."""
     if DRY: print(f"{now:%a %H:%M} UTC  start {wf} {' '.join(extra)}".rstrip()); return True
-    r = subprocess.run(["gh", "workflow", "run", wf, "--ref", os.environ.get("GITHUB_REF_NAME", "main"), *extra], capture_output=True, text=True)
-    print(f"{now:%H:%M:%S} UTC  start {wf}: {'ok' if r.returncode == 0 else 'FAILED ' + (r.stderr or r.stdout).strip()[:200]}", flush=True)
-    return r.returncode == 0
+    for i, wait in enumerate((0, 20, 40)):
+        time.sleep(wait)
+        r = subprocess.run(["gh", "workflow", "run", wf, "--ref", os.environ.get("GITHUB_REF_NAME", "main"), *extra], capture_output=True, text=True)
+        if r.returncode == 0:
+            print(f"{now:%H:%M:%S} UTC  start {wf}: ok" + (f" (try {i + 1})" if i else ""), flush=True); return True
+        err = (r.stderr or r.stdout).strip()[:200]
+        print(f"{now:%H:%M:%S} UTC  start {wf}: try {i + 1} failed - {err}", flush=True)
+    print(f"{now:%H:%M:%S} UTC  start {wf}: FAILED after 3 tries", flush=True)
+    return False
 
 def main():
     start = dt.datetime.fromisoformat(DRY).replace(tzinfo=dt.timezone.utc) if DRY else dt.datetime.now(dt.timezone.utc)
@@ -83,14 +91,19 @@ def main():
                 fired.add((wf, slot))
                 if DRY: print(f"{slot:%a %H:%M} UTC  catch-up check {wf}"); continue
                 if not ran_since(wf, slot) and not dispatch(wf, extra, slot): fails += 1
+    last = start.replace(second=0, microsecond=0) - dt.timedelta(minutes=1)
     t = start
     while t < end:
-        slot = t.replace(second=0, microsecond=0)
-        for wf, due, extra in JOBS:
-            k = (wf, slot)
-            if due(slot) and k not in fired:
-                fired.add(k)
-                if not dispatch(wf, extra, slot): fails += 1
+        # walk every minute since the last pass, so a slow retry never skips a slot
+        slot = last + dt.timedelta(minutes=1)
+        now_slot = t.replace(second=0, microsecond=0)
+        while slot <= now_slot:
+            for wf, due, extra in JOBS:
+                k = (wf, slot)
+                if due(slot) and k not in fired:
+                    fired.add(k)
+                    if not dispatch(wf, extra, slot): fails += 1
+            last = slot; slot += dt.timedelta(minutes=1)
         if DRY: t += dt.timedelta(minutes=1)
         else:
             time.sleep(max(1.0, 60 - dt.datetime.now(dt.timezone.utc).second + 0.5))   # wake just after each minute
