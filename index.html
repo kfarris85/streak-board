@@ -412,7 +412,7 @@ body.drawer .side{transform:none} body.drawer .scrim{opacity:1;pointer-events:au
   </section>
   <section id="value" data-page="value" hidden>
     <div class="sh"><div><div class="eyebrow">Positive edge</div><h3>Value</h3>
-      <p>Every prop with a real Kalshi price where his chance (hit history + projection) beats the price. Edge = his chance minus the price's chance. Est. lines aren't priced, so they're not here.</p></div></div>
+      <p>Every prop with a real Kalshi price where his chance beats the price. His chance starts from Kalshi's own no-vig price and moves 25% of the way toward his hit history and projection (streaks alone overshot by about 18 points in the track record), so edges here are small by design. Edge = his chance minus the price's chance. Live games aren't priced. Est. lines aren't priced, so they're not here.</p></div></div>
     <div class="chips" id="vChips" style="margin-bottom:10px"></div>
     <div id="valueOut"></div>
   </section>
@@ -592,7 +592,8 @@ async function loadSlate(){
   const now=new Date(), t0=ymd(now), t1=ymd(new Date(now.getTime()+86400000));
   // ESPN now answers 400 to date ranges, so daily leagues ask for today and tomorrow separately
   const urls=lg=>LGS[lg].wk?[espnUrl(lg,null)]:[espnUrl(lg,t0),espnUrl(lg,t1)];
-  const jobs=Object.keys(LGS).flatMap(lg=>urls(lg).map(u=>soft(getJSON(u)).then(j=>((j&&j.events)||[]).map(e=>parseEvent(lg,e)).filter(Boolean))));
+  const offSeason=lg=>lg==='mlb'&&[12,1,2].includes(now.getMonth()+1);   // no MLB games Dec-Feb: skip the two empty calls
+  const jobs=Object.keys(LGS).filter(lg=>!offSeason(lg)).flatMap(lg=>urls(lg).map(u=>soft(getJSON(u)).then(j=>((j&&j.events)||[]).map(e=>parseEvent(lg,e)).filter(Boolean))));
   const seen=new Set();
   return (await Promise.all(jobs)).flat().filter(g=>!seen.has(g.lg+g.id)&&seen.add(g.lg+g.id)).filter(g=>!(g.state==='pre'&&g.date<now-4*3600e3)).sort((a,b)=>a.date-b.date);
 }
@@ -600,7 +601,7 @@ async function loadSlate(){
 function slateFromLines(lines,inj){
   const out=[], now=Date.now(); if(!lines||!lines.games) return out;
   for(const [key,g] of Object.entries(lines.games)){
-    const lg=key.split('|')[0]; if(!LGS[lg]||g.state!=='pre') continue;
+    const lg=key.split('|')[0]; if(!LGS[lg]||g.state==='post') continue;
     const d=new Date(g.date); if(d<now-3*3600e3||d>now+(LGS[lg].wk?8:2)*86400e3) continue;
     const ids={}; const P=inj&&inj[lg]&&inj[lg].players; if(P) for(const v of Object.values(P)) ids[v.team]=v.teamId;
     const last=(g.s||[]).slice(-1)[0]||[];
@@ -803,19 +804,34 @@ function buildBoard(lg,box,dvp,inj,slate,book){
         const z=(proj-line)/sd, pn=.5*(1+erf((side==='over'?z:-z)/Math.SQRT2));
         const w=vals.length/(vals.length+8); // small samples lean on the projection, not the streak
         let p=w*(.55*r10+.45*rs)+(1-w)*pn; p=clamp(.5+(p-.5)*.85,.08,.88);
-        const price=bk?bk[side]:null;
+        const live=nx.g.state!=='pre';                       // started game: Kalshi's price is in-game, not comparable
+        const price=bk&&!live?bk[side]:null;
+        const pStreak=p, mp=price!=null?mktProb(bk,side,line):null;
+        if(mp!=null) p=clamp(mp+MKT_K*(pStreak-mp),.03,.97);   // lean on the market: see MKT_K
         let score=100*(.4*r10+.2*Math.min(streak,8)/8+.2*rs+.2*r5);
         if(/question/i.test(st)) score-=5;
         const gap=bk&&line>=3&&Math.abs(line-proj)>.4*line; // market sees a different role than his box scores (injury, trade, depth chart)
         if(gap) score-=15;
         score-=Math.max(0,(price!=null?amToProb(price):p)-.70)*120; // heavy chalk sinks
-        out.push({lg,pid,name,pos:bucket,team:nx.me.abbr||abbr[last.tid],opp:nx.opp.abbr,oppName:nx.opp.name||nx.opp.abbr,oppLogo:nx.opp.logo||'',home:nx.home,game:nx.g,m:M,side,line,book:bk?bk.book:null,price,fair:probToAm(p),p,
+        out.push({lg,pid,name,pos:bucket,team:nx.me.abbr||abbr[last.tid],opp:nx.opp.abbr,oppName:nx.opp.name||nx.opp.abbr,oppLogo:nx.opp.logo||'',home:nx.home,game:nx.g,m:M,side,line,book:bk?bk.book:null,price,fair:probToAm(p),p,pStreak,mp,live,
           edge:price!=null?p-amToProb(price):null,gap,r10,r5,rs,n:vals.length,streak,score,proj,seasonM,l5M,rank,rankN,inj:st,
           vals,sd,glog,mAvg,oppId:nx.opp.id,tid:last.tid,role,wo:outs.length?withoutFor(lg,pid,last.tid,outs,glog,vals,line,side):null,rungs:bk&&bk.rungs||null,last10:L.slice(-10).map(x=>({v:M.f(x.r),opp:abbr[x.opp]||'',d:x.d})),dots:l10});
       }
     }
   }
   return {out,checked};
+}
+// Fair odds lean on the market. Dec 11 2026 check of 95 graded Kalshi-priced picks: hit 54.7%, the streak-only
+// estimate said 72.9%, Kalshi's prices said 61.0%, and bigger "edges" did no better. So fair = market + 25% of the
+// streak signal's difference, not the raw hit rate. Revisit once the track record has a few hundred priced picks.
+const MKT_K=.25;
+function mktProb(bk,side,line){              // the market's no-vig chance for this side
+  if(!bk) return null;
+  const r=(bk.rungs||[]).find(x=>x.line===line&&x.p!=null);
+  if(r) return side==='over'?r.p:1-r.p;      // Kalshi mid price (yes = over)
+  const o=amToProb(bk.over), u=amToProb(bk.under);
+  if(o!=null&&u!=null) return (side==='over'?o:u)/(o+u);
+  const one=amToProb(bk[side]); return one!=null?one-.025:null;   // one side only: strip a rough half of the vig
 }
 function erf(x){ const s=Math.sign(x); x=Math.abs(x); const t=1/(1+.3275911*x); const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x); return s*y; }
 
@@ -1306,11 +1322,15 @@ function renderRecord(){
   const units=a=>a.reduce((t,p)=>p.price==null?t:t+(p.res==='hit'?(p.price>0?p.price/100:100/-p.price):-1),0);
   const priced=D.filter(p=>p.price!=null);
   const pctS=(h,n)=>n?Math.round(100*h/n)+'%':'—';
-  const tiles=`<div class="tiles" style="margin-bottom:10px">
-    <div class="tile"><b>${H(D)}-${D.length-H(D)}</b><span>record</span></div>
-    <div class="tile"><b>${pctS(H(D),D.length)}</b><span>hit rate</span></div>
-    <div class="tile"><b>${D.length?Math.round(100*D.reduce((t,p)=>t+(p.p||0),0)/D.length)+'%':'—'}</b><span>model said</span></div>
-    <div class="tile"><b>${priced.length?(units(priced)>=0?'+':'')+units(priced).toFixed(1)+'u':'—'}</b><span>${priced.length} on Kalshi</span></div></div>`;
+  // Headline = picks on a real Kalshi line (the only ones you could bet). Est.-line picks use a line the board set
+  // at the player's own projection, so they're shown apart and never mixed into the headline record.
+  const est=D.filter(p=>p.price==null), mkt=a=>a.length?Math.round(100*a.reduce((t,p)=>t+prob(p.price),0)/a.length)+'%':'—';
+  const tiles=`<div class="tiles" style="margin-bottom:6px">
+    <div class="tile"><b>${H(priced)}-${priced.length-H(priced)}</b><span>on Kalshi lines</span></div>
+    <div class="tile"><b>${pctS(H(priced),priced.length)}</b><span>hit · Kalshi ${mkt(priced)}</span></div>
+    <div class="tile"><b>${priced.length?Math.round(100*priced.reduce((t,p)=>t+(p.p||0),0)/priced.length)+'%':'—'}</b><span>board said</span></div>
+    <div class="tile"><b>${priced.length?(units(priced)>=0?'+':'')+units(priced).toFixed(1)+'u':'—'}</b><span>units (1u each)</span></div></div>
+    <p class="sub" style="margin:0 0 10px;color:var(--muted);font-size:12px">Est.-line picks (no market price): ${H(est)}-${est.length-H(est)} · ${pctS(H(est),est.length)}. Not counted above. Picks logged before Dec 12 used the old streak-only "board said" %.</p>`;
   const table=(title,groups)=>{ const rows=groups.filter(([,a])=>a.length);
     if(!rows.length) return '';
     return `<div class="rbox"><h4>${title}</h4><table class="rt">${rows.map(([l,a])=>{ const h=H(a), r=h/a.length, m=a.reduce((t,p)=>t+(p.p||0),0)/a.length;

@@ -21,7 +21,7 @@ The workflows keep their own schedules as a backup; duplicates are harmless (pub
 when something changed, alerts are sent once, both use concurrency groups).
 --dry-run START_ISO prints what it would start over the period, without waiting or calling GitHub.
 """
-import sys, os, re, glob, json, time, subprocess, datetime as dt
+import sys, os, re, glob, time, subprocess, datetime as dt
 
 MINUTES = int(sys.argv[sys.argv.index("--minutes") + 1]) if "--minutes" in sys.argv else 340
 DRY = sys.argv[sys.argv.index("--dry-run") + 1] if "--dry-run" in sys.argv else None

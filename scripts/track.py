@@ -71,6 +71,8 @@ for p in picks:
 picks.sort(key=lambda p: (p["t"], p["lg"], p.get("ranks", {}).get(p["lg"], 99)))
 track["updated"] = NOW.isoformat(timespec="seconds")
 done = [p for p in picks if p.get("res") in ("hit", "miss")]
-track["summary"] = {"picks": len(picks), "graded": len(done), "hits": sum(p["res"] == "hit" for p in done)}
+pr = [p for p in done if p.get("price") is not None]
+track["summary"] = {"picks": len(picks), "graded": len(done), "hits": sum(p["res"] == "hit" for p in done),
+                    "priced": len(pr), "priced_hits": sum(p["res"] == "hit" for p in pr)}   # priced = on a real Kalshi line
 json.dump(track, open(OUT, "w"), separators=(",", ":"))
 log(f"graded {graded}; record {track['summary']['hits']}-{len(done) - track['summary']['hits']} over {len(done)} decided picks")
