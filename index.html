@@ -334,6 +334,17 @@ footer{margin-top:28px;border-top:1px solid var(--line);background:var(--panel);
 footer p{margin:4px 0}
 .err{background:var(--bad-soft);color:var(--bad);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:10px}
 @media (prefers-reduced-motion: reduce){ .ticker .track{transform:none!important} }
+/* On Fire mode */
+@keyframes flick{0%,100%{box-shadow:inset 3px 0 0 #ff6a00,0 0 0 rgba(255,106,0,0)}50%{box-shadow:inset 3px 0 0 #ffb300,0 0 16px rgba(255,120,0,.35)}}
+.br.fire{animation:flick 1.6s ease-in-out infinite;background:linear-gradient(90deg,rgba(255,106,0,.09),transparent 55%)}
+.card.fire{border-color:#ff8a1f;animation:flick 1.6s ease-in-out infinite;background:linear-gradient(160deg,rgba(255,106,0,.12),var(--panel) 50%)}
+.tag.fire-t{background:linear-gradient(90deg,#ff4d00,#ffb300);color:#1a0d00;font-weight:800;border:0}
+.heat{margin:0 0 12px;padding:10px 12px;border:1px solid #ff8a1f;border-radius:10px;background:linear-gradient(135deg,rgba(255,106,0,.14),var(--panel) 60%)}
+.heat-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px} .heat-h small{color:var(--muted)}
+.heat-r{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+.heat-c{flex:0 0 auto;display:grid;gap:2px;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,138,31,.55);background:var(--panel);color:inherit;font:inherit;cursor:pointer;min-width:150px}
+.heat-c span{font-size:12px} .heat-c em{font-style:normal;font-size:11px;color:#ff8a1f;font-weight:700}
+@media (prefers-reduced-motion: reduce){ .br.fire,.card.fire{animation:none;box-shadow:inset 3px 0 0 #ff6a00} }
 
 /* side menu: drawer on phone, fixed sidebar >=1000px */
 .hb{display:inline-flex;align-items:center;justify-content:center;width:36px;height:34px;border:1px solid var(--line);background:var(--panel2);border-radius:7px;color:var(--ink);cursor:pointer;flex:none}
@@ -1102,6 +1113,17 @@ function ladder(p){
     return `<tr${r.line===p.line?' style="font-weight:700"':''}><td>${p.side==='over'?'o':'u'}${r.line}</td><td>${amTxt(pr)}</td><td>${h10}/${l10.length}</td><td>${pct(hs/p.vals.length)}</td><td style="color:var(--${ed==null?'muted':ed>0?'good':'bad'})">${ed==null?'—':(ed>0?'+':'')+(ed*100).toFixed(0)+'%'}</td></tr>`; }).join('');
   return `<table class="lad"><thead><tr><th>Kalshi line</th><th>Price</th><th>L10</th><th>Season</th><th>Edge</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
+/* Dec 12 2026: On Fire mode - 8+ straight and your game model isn't against it (it only has a view on scoring props). Those rows glow,
+   and the best ride in a Heaters strip up top, model-agrees first. */
+const FIRE_N=8;
+const onFire=p=>p.streak>=FIRE_N&&!(p.model&&p.model.against)&&!p.gap&&p.game.state!=='post'&&!isChalk(p);
+function heatersH(key){
+  const seen=new Set(), H=S.props.filter(p=>(S.gameF?p.lg+'|'+p.game.id===S.gameF:(S.lg==='all'?inAll(p):p.lg===S.lg))&&onFire(p))
+    .sort((a,b)=>(!!(b.model&&b.model.agree))-(!!(a.model&&a.model.agree))||b.streak-a.streak||b.r10-a.r10).filter(p=>{ const k=p.lg+p.pid; if(seen.has(k)) return false; seen.add(k); return true; }).slice(0,10);
+  if(!H.length) return '';
+  return `<div class="heat"><div class="heat-h"><b>🔥 Heaters</b><small>${FIRE_N}+ straight, model not against it · ${H.length} on the board</small></div><div class="heat-r">${H.map(p=>
+    `<button class="heat-c" type="button" data-heat="${esc(key(p))}" data-hn="${esc(p.name)}"><b>${esc(p.name)}</b><span>${p.side==='over'?'o':'u'}${p.line} ${esc(p.m.lb)}</span><em>🔥 ${p.streak} straight · ${pct(p.r10)} L10${p.model&&p.model.agree?' · ✓ model':''}</em></button>`).join('')}</div></div>`;
+}
 function renderBoard(){
   const flat=filtered(), out=$('#boardOut');
   // one row per player: his best prop leads, the rest ride along as chips
@@ -1123,9 +1145,9 @@ function renderBoard(){
   if(S.view==='list'){
     h='<div class="board"><div class="bh"><span>#</span><span>Player</span><span>Pick</span><span>Odds</span><span>Chance</span><span>Last 15</span></div>';
     shown.forEach((p,i)=>{ const k=key(p), op=S.open===k;
-      h+=`<div class="br${op?' open':''}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
+      h+=`<div class="br${op?' open':''}${onFire(p)?' fire':''}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
         <span class="rk">${String(i+1).padStart(2,'0')}</span>
-        <div class="pl"><b>${starH(p)}${esc(p.name)}</b><small>${meta(p)}</small></div>
+        <div class="pl"><b>${starH(p)}${esc(p.name)}${onFire(p)?' <span class="tag fire-t">ON FIRE</span>':''}</b><small>${meta(p)}</small></div>
         <div class="pk"><div class="mk">${esc(p.m.lb)} ${lnTag(p)}</div>${lnH(p)}</div>
         <div class="od">${oddsCell(p)}</div>
         <div class="hit">${chanceCell(p)}</div>
@@ -1136,8 +1158,8 @@ function renderBoard(){
   } else {
     h='<div class="cards">';
     shown.forEach((p,i)=>{ const k=key(p), op=S.open===k;
-      h+=`<div class="card${op?' open':''}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
-        <div class="top"><div class="pl"><b>${starH(p)}${String(i+1).padStart(2,'0')} · ${esc(p.name)}</b><small>${meta(p)}</small></div><div class="hit" style="text-align:right">${chanceCell(p)}</div></div>
+      h+=`<div class="card${op?' open':''}${onFire(p)?' fire':''}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
+        <div class="top"><div class="pl"><b>${starH(p)}${String(i+1).padStart(2,'0')} · ${esc(p.name)}${onFire(p)?' <span class="tag fire-t">ON FIRE</span>':''}</b><small>${meta(p)}</small></div><div class="hit" style="text-align:right">${chanceCell(p)}</div></div>
         <div class="big"><div class="pk"><div class="mk">${esc(p.m.lb)} ${lnTag(p)}</div>${lnH(p)}</div><div class="od" style="text-align:right">${oddsCell(p)}</div></div>
         <div class="form cf">${barsH(p)}<span class="stk">${pct(p.r10)} L10${p.streak>=2?' · 🔥 '+p.streak:''}</span>${useH(p)}${matchTag(p)}</div>
         ${liveH(p)}${altsH(p,'in-card')}${op?detail(p):''}</div>`; });
@@ -1148,7 +1170,7 @@ function renderBoard(){
   if(list.length>S.shown) h+=`<div class="more"><button class="btn" id="moreBtn">Show ${Math.min(25,list.length-S.shown)} more players (${list.length-S.shown} left)</button></div>`;
   if(S.gameF){ const g=S.slate.find(x=>x.lg+'|'+x.id===S.gameF);
     h=`<div class="gfchip"><span>Only ${g?esc(g.away.name+' @ '+g.home.name):'one game'}</span>${g?`<a href="${gcLink(g)}" target="_blank" rel="noopener">Game Center ↗</a>`:''}<button id="gfx" type="button">✕ All games</button></div>`+h; }
-  out.innerHTML=h;
+  out.innerHTML=heatersH(key)+h;
 }
 
 /* ---------------- game sheet: every prop for one game (tap a Slate card) ---------------- */
@@ -1467,6 +1489,8 @@ function renderControls(){
 document.addEventListener('click',e=>{
   if(e.target.id==='gsheet'){ closeGame(); return; }
   const t=e.target.closest('button,[data-k],[data-gs],[data-gk]'); if(!t) return;
+  if(t.dataset.heat){ S.q=t.dataset.hn; $('#q').value=S.q; S.side='both'; S.open=t.dataset.heat; S.shown=25; renderControls(); renderBoard();
+    const r=document.querySelector(`#boardOut [data-k="${CSS.escape(t.dataset.heat)}"]`); if(r) r.scrollIntoView({block:'center',behavior:'smooth'}); return; }
   if(t.dataset.star){ e.stopPropagation(); const p=S.props.find(q=>myKey(q)===t.dataset.star); if(p) toggleMine(p); renderBoard(); renderGS(); return; }
   if(t.dataset.gs){ openGame(t.dataset.gs); return; }
   if(t.id==='gsx'){ closeGame(); return; }
