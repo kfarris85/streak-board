@@ -29,7 +29,7 @@ def espn(route):
 
 PICK = """() => {
   const now = Date.now(), recs = {};
-  Object.assign(S, {hit: 70, stk: 3, side: 'both', mkt: '', q: '', noChalk: true});
+  Object.assign(S, {hit: 70, stk: 3, side: 'both', mkt: '', q: '', noChalk: true, sort: 'streak'});
   for (const lg of ['all', 'nba', 'nfl', 'nhl', 'mlb', 'cfb', 'cbb']) {
     S.lg = lg; const seen = new Set(), leads = [];
     for (const p of filtered()) { const k = p.lg + p.pid; if (seen.has(k)) continue; seen.add(k);
@@ -64,7 +64,7 @@ MARKET_JS = """() => {
 }"""
 
 EXPORT_JS = """() => {
-  Object.assign(S, {hit: 70, stk: 3, side: 'both', mkt: '', q: '', noChalk: true, mAgree: false});
+  Object.assign(S, {hit: 70, stk: 3, side: 'both', mkt: '', q: '', noChalk: true, mAgree: false, sort: 'streak'});
   const games = {};
   for (const lg of ['nba', 'nfl', 'nhl', 'mlb', 'cfb', 'cbb']) {
     S.lg = lg; const seen = new Set();
