@@ -68,6 +68,68 @@ for p in picks:
     else: p["res"] = "miss"
     graded += 1
 
+# ---- market test: every Kalshi-priced prop, logged once a day (data/mlog/<YYYY-MM>.json) ----
+def stat_of(lg, mk, gid, pid):
+    """(value, reason) from the box score; value None = not gradable yet / void."""
+    games = caches.get(lg)
+    if games is None:
+        try: games = caches[lg] = get(DATA + f"{lg}_box_cache.json").get("games", {})
+        except Exception as e: log(lg, "box cache failed:", e); games = caches[lg] = None
+    if games is None: return None, None
+    g = games.get(str(gid))
+    if not g: return None, "no box"
+    row = next((r for tm in g["t"].values() for r in tm.get("p", []) if str(r[0]) == str(pid)), None)
+    if row is None or mk not in COLS[lg]: return None, "did not play"
+    return sum(float(row[i] or 0) for i in COLS[lg][mk]), None
+
+MDIR = os.path.join(ROOT, "data", "mlog"); os.makedirs(MDIR, exist_ok=True)   # one file per slate day (~700 props)
+MNEW = NEW.replace(".json", "_market.json") if NEW else None
+if MNEW and os.path.exists(MNEW):
+    by = {}
+    for r in json.load(open(MNEW)): by.setdefault(r["k"][:8], []).append(r)
+    for d, rs in by.items():
+        f = os.path.join(MDIR, d + ".json")
+        M = json.load(open(f)) if os.path.exists(f) else {"rows": []}
+        have = {x["k"] for x in M["rows"]}
+        M["rows"] += [dict(r, o=None) for r in rs if r["k"] not in have]
+        json.dump(M, open(f, "w"), separators=(",", ":"))
+for f in sorted(x for x in os.listdir(MDIR) if x[:8].isdigit())[-5:]:   # grade the last five slates' open rows
+    path = os.path.join(MDIR, f); M = json.load(open(path)); n = 0
+    for r in M["rows"]:
+        if r.get("o") is not None: continue
+        t = dt.datetime.fromisoformat(r["t"].replace("Z", "+00:00"))
+        if NOW - t < dt.timedelta(hours=6): continue
+        v, why = stat_of(r["lg"], r["mk"], r["gid"], r["pid"])
+        if v is None:
+            if why == "did not play" or NOW - t > dt.timedelta(days=3): r["o"] = "void"; n += 1
+            continue
+        r["v"] = v; r["o"] = 1 if v > r["line"] else 0 if v < r["line"] else "push"; n += 1
+    json.dump(M, open(path, "w"), separators=(",", ":"))
+    log(f"market log {f}: graded {n}, {len(M['rows'])} rows")
+
+def market_summary():
+    import math
+    rows = [r for f in sorted(os.listdir(MDIR)) if f[:8].isdigit() for r in json.load(open(os.path.join(MDIR, f)))["rows"] if r.get("o") in (0, 1)]
+    def ll(p, y): p = min(max(p, .01), .99); return -(y * math.log(p) + (1 - y) * math.log(1 - p))
+    def dec(a): return 1 + (a / 100 if a > 0 else 100 / -a)
+    out = {}
+    for lg in sorted({r["lg"] for r in rows}) + ["all"]:
+        R = [r for r in rows if lg == "all" or r["lg"] == lg]
+        if not R: continue
+        e = {"n": len(R), "model_ll": round(sum(ll(r["po"], r["o"]) for r in R) / len(R), 4),
+             "market_ll": round(sum(ll(r["mo"], r["o"]) for r in R) / len(R), 4), "over_rate": round(sum(r["o"] for r in R) / len(R), 3)}
+        best = min(((sum(ll(r["mo"] + w * (r["po"] - r["mo"]), r["o"]) for r in R) / len(R), w) for w in (0, .1, .2, .25, .3, .4, .5, .75, 1)))
+        e["best_w"] = best[1]   # weight on the model that would have scored best (0 = market alone)
+        for th in (.05, .10):   # bet the side the model likes when it's th above Kalshi, at Kalshi's price
+            bets = []
+            for r in R:
+                if r["po"] - r["mo"] >= th and r.get("ao") is not None: bets.append(dec(r["ao"]) - 1 if r["o"] == 1 else -1)
+                elif r["mo"] - r["po"] >= th and r.get("au") is not None: bets.append(dec(r["au"]) - 1 if r["o"] == 0 else -1)
+            if bets: e[f"edge{int(th * 100)}"] = {"n": len(bets), "won": sum(b > 0 for b in bets), "roi": round(100 * sum(bets) / len(bets), 1)}
+        out[lg] = e
+    return {"updated": NOW.isoformat(timespec="seconds"), "since": min((r["t"][:10] for r in rows), default=None), "leagues": out}
+json.dump(market_summary(), open(os.path.join(MDIR, "summary.json"), "w"), indent=1)
+
 picks.sort(key=lambda p: (p["t"], p["lg"], p.get("ranks", {}).get(p["lg"], 99)))
 track["updated"] = NOW.isoformat(timespec="seconds")
 done = [p for p in picks if p.get("res") in ("hit", "miss")]

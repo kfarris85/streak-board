@@ -1316,8 +1316,21 @@ function renderSlate(){
 S.rcRange=store.get('rcRange')||'30';
 async function loadRecord(force){
   if(S.track&&!force&&Date.now()-S.trackAt<10*60e3){ renderRecord(); return; }
-  const t=await soft(getJSON('data/track.json')); if(t){ S.track=t; S.trackAt=Date.now(); }
+  const [t,m]=await Promise.all([soft(getJSON('data/track.json')),soft(getJSON('data/mlog/summary.json'))]); if(t){ S.track=t; S.trackAt=Date.now(); } if(m) S.mlog=m;
   renderRecord();
+}
+// Every Kalshi-priced prop on the slate is logged at 10:30 AM and graded (scripts/track.py -> data/mlog/), so the model is
+// tested against the market on hundreds of props a day, not just the board's picks.
+function marketTestHTML(){
+  const M=S.mlog; if(!M||!M.leagues||!M.leagues.all) return '';
+  const order=['all','nba','cbb','nfl','cfb','nhl','mlb'].filter(k=>M.leagues[k]);
+  const row=k=>{ const e=M.leagues[k], better=e.model_ll<e.market_ll, b=e.edge10;
+    return `<tr><td>${k==='all'?'All':esc(LGS[k]?LGS[k].label:k)}<small style="display:block;color:var(--muted)">${e.n} props</small></td>
+      <td class="n">${better?'<b class="ok">model closer</b>':'Kalshi closer'}<small style="display:block;color:var(--muted)">${e.model_ll.toFixed(3)} vs ${e.market_ll.toFixed(3)}</small></td>
+      <td class="c">${b?`10+ pt edge: ${b.won}-${b.n-b.won}, ${b.roi>=0?'+':''}${b.roi}%`:'—'}</td></tr>`; };
+  return `<div class="rbox" style="margin-bottom:10px"><h4>Model vs Kalshi · every priced prop${M.since?' since '+esc(dFmt(new Date(M.since+'T12:00:00'))):''}</h4>
+    <table class="rt">${order.map(row).join('')}</table>
+    <p class="note" style="margin:6px 0 0">Log loss (lower = better calibrated) over every prop with a Kalshi price at 10:30 AM, not just the board's picks. "10+ pt edge" bets the side the model rates 10+ pts above Kalshi, at Kalshi's price. Until the model is closer than Kalshi, fair odds stay mostly market.</p></div>`;
 }
 function renderRecord(){
   const R=[['7','Last 7 days'],['30','Last 30'],['all','Season']];
@@ -1350,7 +1363,7 @@ function renderRecord(){
   const rk=p=>(p.ranks&&(p.ranks[p.lg]||p.ranks.all))||99;
   const stB=p=>p.streak>=8?'8+ straight':p.streak>=6?'6-7 straight':p.streak>=4?'4-5 straight':'3 straight';
   const prB=p=>{ const q=prob(p.price!=null?p.price:p.fair); return q==null?null:q>=.667?'-200 or shorter':q>=.565?'-130 to -199':q>=.5?'-100 to -129':'plus money'; };
-  let h=tiles+'<div class="rgrid">';
+  let h=tiles+marketTestHTML()+'<div class="rgrid">';
   h+=table('By league',by(p=>LGS[p.lg]?LGS[p.lg].label:p.lg,['NBA','NFL','NHL','MLB','CFB','CBB']));
   h+=table('By board rank',by(p=>rk(p)<=5?'Top 5':rk(p)<=10?'6-10':'11-25',['Top 5','6-10','11-25']));
   h+=table('Over / under',by(p=>p.side==='over'?'Overs':'Unders',['Overs','Unders']));

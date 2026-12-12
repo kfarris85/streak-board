@@ -46,6 +46,23 @@ PICK = """() => {
   return Object.values(recs);
 }"""
 
+# Every prop with a live Kalshi price on today's slate (not just the top 25), logged once a day as the over side:
+# model chance (po), Kalshi's no-vig chance (mo) and both prices. Graded by track.py into data/mlog/, so the
+# model can be tested against the market on thousands of props instead of the handful the board picks.
+MARKET_JS = """() => {
+  const now = Date.now(), rows = {};
+  for (const p of S.props) {
+    if (p.price == null || p.mp == null || p.live || p.game.state !== 'pre') continue;
+    if (!(p.game.date > now && p.game.date - now < 26 * 3600e3)) continue;
+    const k = [ymd(p.game.date), p.lg, p.game.id, p.pid, p.m.k, p.line].join('|'), ov = p.side === 'over';
+    const r = rows[k] || (rows[k] = {k, t: p.game.date.toISOString(), lg: p.lg, gid: p.game.id, pid: p.pid, name: p.name, mk: p.m.k,
+      line: p.line, po: +(ov ? p.pStreak : 1 - p.pStreak).toFixed(3), mo: +(ov ? p.mp : 1 - p.mp).toFixed(3),
+      mu: p.mu == null ? null : +p.mu.toFixed(2), proj: +p.proj.toFixed(2), ao: null, au: null});
+    r[ov ? 'ao' : 'au'] = p.price;
+  }
+  return Object.values(rows);
+}"""
+
 EXPORT_JS = """() => {
   Object.assign(S, {hit: 70, stk: 3, side: 'both', mkt: '', q: '', noChalk: true, mAgree: false});
   const games = {};
@@ -77,6 +94,9 @@ with sync_playwright() as p:
         print(f"exported top props for {len(top['games'])} games")
         sys.exit(0)
     picks = pg.evaluate(PICK)
+    market = pg.evaluate(MARKET_JS)
     b.close()
 json.dump(picks, open(OUT, "w"))
+json.dump(market, open(OUT.replace(".json", "_market.json"), "w"))
+print(f"{len(market)} Kalshi-priced props logged for the market test")
 print(f"{len(picks)} picks logged:", {lg: sum(1 for x in picks if x['lg'] == lg) for lg in ('nba', 'nfl', 'nhl', 'mlb', 'cfb', 'cbb')})
