@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<script>/* Dec 13 2026: new design soft launch, shared with the Game Center. ?new=1 on, ?new=0 off */try{var nq=new URLSearchParams(location.search).get('new');if(nq==='1'||nq==='0')localStorage.setItem('mgc_nx',nq);if(localStorage.getItem('mgc_nx')==='1'){document.documentElement.classList.add('nx');document.documentElement.setAttribute('data-theme',localStorage.getItem('mgc_theme')||'dark');}}catch(e){}</script>
 <style>
 /* Same look as Model Game Center: sticky header, swipeable chip strips, panels on a muted background. */
 :root{
@@ -388,10 +389,81 @@ body.drawer .side{transform:none} body.drawer .scrim{opacity:1;pointer-events:au
 .tag.sw{background:var(--bad-soft,rgba(220,80,60,.14));color:var(--bad,#d0503c)}
 .gcpk-w{margin:6px 0 0;font-size:12.5px;color:var(--muted);line-height:1.35}
 .pbs{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px} .pbs a{color:var(--accent);font-size:13px;text-decoration:none;font-weight:600}
+/* ===== Dec 13 2026: new design, soft launch (html.nx). Same switch as the Game Center: ?new=1 / ?new=0, shared storage. ===== */
+html.nx{--bg:#0A0F1C;--panel:#111A2C;--panel2:#18233A;--ink:#E8EDF5;--muted:#8C9AB3;--line:#1F2B44;--accent:#F5B544;--accent-soft:#2A2312;--good:#3DDC97;--good-soft:#0F2A22;--bad:#FF6B6B;--bad-soft:#3A1818;--warn:#F0A050;--warn-soft:#33240F;--purple:#B3A9FF;--purple-soft:#211E3D;--live:#FF4D5E;--home:#5CC8FF;--nx-side:#0D1424;--nx-hi:#18233A;--nx-hiink:#5CC8FF;--nx-feat:#121B30;--nx-featline:#24345A;--nx-sky:#5CC8FF;--nx-on:#0A0F1C;--f-display:"Inter Tight","Inter",system-ui,sans-serif;--f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
+html.nx[data-theme="light"]{--bg:#F4F6FA;--panel:#FFFFFF;--panel2:#EEF1F6;--ink:#0E1726;--muted:#566173;--line:#E2E7EF;--accent:#B45309;--accent-soft:#FDF1E1;--good:#12805C;--good-soft:#E3F4EC;--bad:#C62828;--bad-soft:#FBE5E5;--warn:#B45309;--warn-soft:#FFF1E0;--purple:#6D4BD8;--purple-soft:#F0EBFF;--live:#D6262F;--home:#1F5BFF;--nx-side:#FFFFFF;--nx-hi:#E8EEFF;--nx-hiink:#1F5BFF;--nx-feat:#FFFFFF;--nx-featline:#D5DCE7;--nx-sky:#1F5BFF;--nx-on:#FFFFFF;color-scheme:light}
+@media (prefers-color-scheme:light){html.nx[data-theme="auto"]{--bg:#F4F6FA;--panel:#FFFFFF;--panel2:#EEF1F6;--ink:#0E1726;--muted:#566173;--line:#E2E7EF;--accent:#B45309;--accent-soft:#FDF1E1;--good:#12805C;--good-soft:#E3F4EC;--bad:#C62828;--bad-soft:#FBE5E5;--warn:#B45309;--warn-soft:#FFF1E0;--purple:#6D4BD8;--purple-soft:#F0EBFF;--live:#D6262F;--home:#1F5BFF;--nx-side:#FFFFFF;--nx-hi:#E8EEFF;--nx-hiink:#1F5BFF;--nx-feat:#FFFFFF;--nx-featline:#D5DCE7;--nx-sky:#1F5BFF;--nx-on:#FFFFFF;color-scheme:light}}
+html.nx body{font-family:var(--f-body)}
+html.nx .bar{background:var(--nx-side)}
+html.nx .bar .hb{display:none}
+html.nx .brand h1,html.nx .pgname{text-transform:none;font:800 19px/1.1 var(--f-display)!important;letter-spacing:-.015em}
+html.nx .brand h1 span{color:inherit;margin-left:.22em}
+html.nx .hero h2,html.nx .sh h3{text-transform:none;font-family:var(--f-display);letter-spacing:-.02em}
+html.nx .board,html.nx .controls,html.nx .card,html.nx .tiles{border-radius:14px}
+html.nx .chip{min-height:34px}
+html.nx .chip[aria-pressed="true"]{color:var(--accent)}
+html.nx .btn{border-radius:10px;min-height:36px}
+/* sidebar */
+html.nx .side{background:var(--nx-side);width:248px;gap:2px}
+@media(min-width:1000px){html.nx .side{width:248px} html.nx body{padding-left:248px} html.nx .bar .nav{display:none}}
+html.nx .side a,html.nx .side .nxb{display:flex;align-items:center;gap:10px;font:500 14px/1.2 var(--f-body);letter-spacing:0;text-transform:none;color:var(--muted);padding:9px 12px;border-radius:8px;min-height:38px;text-decoration:none;border:0;background:transparent;width:100%;text-align:left;cursor:pointer}
+html.nx .side a:hover,html.nx .side .nxb:hover{background:var(--nx-hi);color:var(--ink)}
+html.nx .side a[aria-current="page"],html.nx .side .nxb[aria-current="true"]{background:var(--nx-hi);color:var(--nx-hiink);box-shadow:none;font-weight:600}
+html.nx .side .ic{width:18px;display:inline-flex;justify-content:center}
+html.nx .side .ic svg{width:16px;height:16px}
+.nx-brand{display:flex;align-items:center;gap:10px;padding:2px 10px 16px;font:800 15px/1.1 var(--f-display)}
+.nx-logo{width:32px;height:32px;border-radius:9px;background:var(--nx-sky);display:flex;align-items:center;justify-content:center;color:var(--nx-on)}
+.nx-sw{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;margin:0 2px 10px}
+html.nx .nx-sw>*{flex:1;justify-content:center;text-align:center;padding:8px 0!important;min-height:0!important;border-radius:7px;font:600 12.5px/1 var(--f-body)!important;color:var(--muted)}
+html.nx .nx-sw .on{background:var(--nx-hi);color:var(--ink)}
+.nx-grp{font:600 11px/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:16px 12px 6px;opacity:.85}
+.nx-tag{flex:none;width:34px;text-align:center;font:700 10px/1 var(--f-mono);letter-spacing:.04em;border:1px solid var(--line);border-radius:4px;padding:3px 0}
+.nx-n{margin-left:auto;font:600 11px/1 var(--f-mono);color:var(--muted)}
+.nx-rs{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}
+.nx-rs>summary{display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:38px;color:var(--muted);font:600 13.5px/1 var(--f-body);cursor:pointer;list-style:none;border-radius:8px}
+.nx-rs>summary::-webkit-details-marker{display:none}
+.nx-rs>summary svg{margin-left:auto;transition:transform .15s}
+.nx-rs[open]>summary svg{transform:rotate(180deg)}
+.nx-seg{display:flex;border:1px solid var(--line);border-radius:9px;padding:2px;margin:12px 2px 8px}
+.nx-seg button{flex:1;border:0;background:transparent;border-radius:7px;min-height:30px;font:600 12px/1 var(--f-body);color:var(--muted);cursor:pointer}
+.nx-seg button[aria-pressed="true"]{background:var(--nx-hi);color:var(--ink)}
+.nx-link{background:none;border:0;padding:4px 12px;color:var(--muted);font:500 12px/1.3 var(--f-body);text-align:left;text-decoration:underline;cursor:pointer}
+html.nx .side .foot{padding:10px 12px 0}
+/* phone tab bar */
+.nxbb{display:none}
+@media(max-width:999px){
+  html.nx .nxbb{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:18;background:var(--nx-side);border-top:1px solid var(--line);padding:0 6px env(safe-area-inset-bottom,0px)}
+  html.nx body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+  html.nx .bar .nav{display:none}
+}
+.nxbb>*{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;border:0;background:transparent;color:var(--muted);font:600 10.5px/1 var(--f-body);text-decoration:none;cursor:pointer}
+.nxbb>*[aria-current="page"]{color:var(--nx-sky)}
+.nxbb svg{width:22px;height:22px}
+/* featured props */
+.nx-fp{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:0 0 14px}
+.nx-fc{background:var(--nx-feat);border:1px solid var(--nx-featline);border-radius:16px;padding:18px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;width:100%}
+.nx-fc+.nx-fc{background:var(--panel);border-color:var(--line)}
+.nx-fh{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+.nx-k{font:600 11px/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase}
+.nx-fm{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:12px}
+.nx-fm .nm{font:800 clamp(20px,3vw,28px)/1.05 var(--f-display);letter-spacing:-.02em}
+.nx-fm .pk{margin-top:6px;font-size:14px;color:var(--muted)}
+.nx-fm .pk b{font-family:var(--f-mono)}
+.nx-fm .big{font:700 clamp(34px,5vw,48px)/1 var(--f-mono);text-align:right}
+.nx-fm .big small{display:block;font:500 12px/1.2 var(--f-body);color:var(--muted);margin-top:4px}
+.nx-fs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.nx-fs>div{background:var(--bg);border-radius:10px;padding:9px 10px;min-width:0}
+.nx-fs b{display:block;font:700 14.5px/1.2 var(--f-mono);margin-top:5px}
+.nx-x{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px}
+.nx-x h3{margin:0 0 4px;font:700 14px/1.2 var(--f-display)}
+.nx-xr{display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}
+.nx-xr:last-child{border-bottom:0}
+.nx-xr .s{margin-left:auto;font-size:12px;color:var(--muted)}
+@media(max-width:640px){.nx-fs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-<aside class="side" id="side" aria-label="Menu"><div class="sbr">Streak<span>Board</span></div><a href="#board" data-nav="board"><span class="ic">🔥</span>Board</a><a href="#slate" data-nav="slate"><span class="ic">📅</span>Slate</a><a href="#picks" data-nav="picks"><span class="ic">⭐</span>My Picks<span class="myn" ></span></a><a href="#value" data-nav="value"><span class="ic">💎</span>Value</a><a href="#tools" data-nav="tools"><span class="ic">🧮</span>Tools</a><a href="#record" data-nav="record"><span class="ic">📈</span>Record</a><hr><a href="https://kfarris85.github.io/dashboard/" title="Game Center"><span class="ic">🏟️</span>Game Center&nbsp;↗</a><div class="foot"><div id="upd2"></div>Stats only · not betting advice</div></aside><div class="scrim" id="scrim"></div><header class="bar">
+<aside class="side" id="side" aria-label="Menu"><div class="sbr">Streak<span>Board</span></div><a href="#board" data-nav="board"><span class="ic">🔥</span>Board</a><a href="#slate" data-nav="slate"><span class="ic">📅</span>Slate</a><a href="#picks" data-nav="picks"><span class="ic">⭐</span>My Picks<span class="myn" ></span></a><a href="#value" data-nav="value"><span class="ic">💎</span>Value</a><a href="#tools" data-nav="tools"><span class="ic">🧮</span>Tools</a><a href="#record" data-nav="record"><span class="ic">📈</span>Record</a><hr><a href="https://kfarris85.github.io/dashboard/" title="Game Center"><span class="ic">🏟️</span>Game Center&nbsp;↗</a><a href="?new=1" title="Preview the new design"><span class="ic">✨</span>Try the new design</a><div class="foot"><div id="upd2"></div>Stats only · not betting advice</div></aside><div class="scrim" id="scrim"></div><header class="bar">
   <div class="wrap">
     <div class="brand">
       <div class="bl"><button class="hb" id="hb" aria-label="Open menu"><i></i></button><h1>Streak<span>Board</span></h1><span class="pgname" id="pgName" style="display:none"></span></div>
@@ -1771,6 +1843,70 @@ function route(){
   if(pg==='tools') renderTools();
   if(pg==='record') loadRecord();
   if(pg==='board'&&S.props.length) pollLive();
+}
+/* ===== Dec 13 2026: new design, soft launch (html.nx): Game Center-style sidebar, sports in the menu, Record tucked
+   away, phone tab bar, featured props, search that also finds Game Center games, light mode. Off = classic look. ===== */
+const NX=document.documentElement.classList.contains('nx');
+const NXI={
+  board:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+  slate:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  picks:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
+  value:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 17l5-5 4 3 7-8"/></svg>',
+  tools:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 12h1M14 12h1M9 16h1M14 16h1"/></svg>',
+  gc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"/></svg>',
+  menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  chev:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+};
+function nxTheme(){ try{ return localStorage.getItem('mgc_theme')||'dark'; }catch(e){ return 'dark'; } }
+function nxSide(){
+  const side=$('#side'); if(!side) return;
+  const a=(nav,ic,label,extra)=>`<a href="#${nav}" data-nav="${nav}"><span class="ic">${NXI[ic]}</span>${label}${extra||''}</a>`, th=nxTheme();
+  side.innerHTML=`<div class="nx-brand"><span class="nx-logo">${NXI.value.replace('M4 17l5-5 4 3 7-8','M5 19V9M10 19V5M15 19v-7M20 19V8')}</span>Streak Board</div>`
+    +`<div class="nx-sw"><a href="${GC_URL}">Game Center</a><span class="on">Streak Board</span></div>`
+    +a('board','board','Board')+a('slate','slate','Slate')+a('picks','picks','My Picks','<span class="myn"></span>')+a('value','value','Value')+a('tools','tools','Tools')
+    +`<div class="nx-grp">Sports</div><div id="nxSports"></div>`
+    +`<details class="nx-rs"${location.hash==='#record'?' open':''}><summary>Record &amp; calibration${NXI.chev}</summary>${a('record','value','Track record')}</details>`
+    +`<div class="nx-seg" role="group" aria-label="Theme">${[['dark','Dark'],['light','Light'],['auto','Auto']].map(([v,l])=>`<button type="button" data-nxtheme="${v}" aria-pressed="${th===v}">${l}</button>`).join('')}</div>`
+    +`<button type="button" class="nx-link" data-nxoff="1">Switch back to the classic design</button>`
+    +`<div class="foot"><div id="upd2"></div>Stats only · not betting advice</div>`;
+  const bb=document.createElement('nav'); bb.className='nxbb'; bb.id='nxbb'; bb.setAttribute('aria-label','Main');
+  bb.innerHTML=`<a href="#board" data-nav="board">${NXI.board}Board</a><a href="#slate" data-nav="slate">${NXI.slate}Slate</a><a href="#picks" data-nav="picks">${NXI.picks}My Picks</a><a href="${GC_URL}">${NXI.gc}Game Center</a><button type="button" data-nxmenu="1">${NXI.menu}Menu</button>`;
+  document.body.appendChild(bb);
+}
+function nxSports(){
+  const box=$('#nxSports'); if(!box) return;
+  const n=l=>new Set(S.props.filter(p=>p.lg===l&&p.game.state!=='post').map(p=>p.game.id)).size;
+  const h=['all','nfl','nba','cbb','nhl','cfb','mlb'].filter(l=>l==='all'||n(l)).map(l=>`<button type="button" class="nxb" data-nxlg="${l}" aria-current="${S.lg===l&&location.hash!=='#slate'}"><span class="nx-tag">${l==='all'?'ALL':LGS[l].label}</span>${l==='all'?'All sports':esc({nfl:'NFL',nba:'NBA',cbb:'College BB',nhl:'NHL',cfb:'College FB',mlb:'MLB'}[l])}${l==='all'?'':`<span class="nx-n">${n(l)}</span>`}</button>`).join('');
+  if(box.__h!==h){ box.innerHTML=h; box.__h=h; }
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-nxtheme],[data-nxoff],[data-nxon],[data-nxlg],[data-nxmenu]'); if(!t) return;
+  if(t.dataset.nxtheme){ try{ localStorage.setItem('mgc_theme',t.dataset.nxtheme); }catch(_){} document.documentElement.setAttribute('data-theme',t.dataset.nxtheme); document.querySelectorAll('[data-nxtheme]').forEach(b=>b.setAttribute('aria-pressed',String(b===t))); return; }
+  if(t.dataset.nxoff||t.dataset.nxon){ try{ localStorage.setItem('mgc_nx',t.dataset.nxon?'1':'0'); }catch(_){} location.replace(location.pathname+'?new='+(t.dataset.nxon?'1':'0')+location.hash); return; }
+  if(t.dataset.nxlg){ S.lg=t.dataset.nxlg; store.set('lg',S.lg); S.shown=25; S.gameF=null; document.body.classList.remove('drawer'); if(location.hash&&location.hash!=='#board') location.hash='#board'; renderControls(); renderBoard(); return; }
+  if(t.dataset.nxmenu){ document.body.classList.toggle('drawer'); return; }
+});
+/* featured props + Game Center games that match the search, above the board */
+function nxTop(){
+  if(!NX) return '';
+  let h='';
+  const q=normName(S.q||'');
+  if(q.length>=3){ const gs=S.slate.filter(g=>[g.home.name,g.away.name,g.home.abbr,g.away.abbr].some(v=>v&&normName(v).includes(q))).slice(0,5);
+    if(gs.length) h+=`<div class="nx-x"><h3>In the Game Center</h3>${gs.map(g=>`<a class="nx-xr" href="${gcLink(g)}"><b>${esc(LGS[g.lg].label)}</b> ${esc(g.away.name)} at ${esc(g.home.name)}<span class="s">${g.state==='in'?'Live':g.state==='post'?'Final':esc(g.date.toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}))} ↗</span></a>`).join('')}</div>`; }
+  if(S.gameF||q) return h;
+  const xs=filtered().filter(p=>p.game.state!=='post'); if(!xs.length) return h;
+  const long=[...xs].sort((a,b)=>b.streak-a.streak||b.pStreak-a.pStreak)[0], hi=[...xs].sort((a,b)=>b.pStreak-a.pStreak)[0];
+  const key=p=>p.pid+'|'+p.m.k+'|'+p.side;
+  const card=(p,why,big,bigSub)=>`<button type="button" class="nx-fc" data-k="${esc(key(p))}"><div class="nx-fh"><span class="nx-k" style="color:var(--${why==='Longest streak on the board'?'accent':'nx-sky'})">${why}</span><span>${esc(p.team)} ${p.home?'vs':'at'} ${esc(p.opp)} · ${p.game.state==='in'?'Live':esc(p.game.date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}</span></div>
+    <div class="nx-fm"><div style="min-width:0"><div class="nm">${esc(p.name)}</div><div class="pk"><b style="color:var(--good)">${p.side==='over'?'O':'U'} ${p.line}</b> ${esc(p.m.lb)}</div></div><div class="big">${big}<small>${bigSub}</small></div></div>
+    <div class="nx-fs"><div><span class="nx-k" style="color:var(--muted)">${why==='Highest chance'&&p.mp!=null?'Kalshi says':'Chance'}</span><b>${why==='Highest chance'&&p.mp!=null?pct(p.mp):pct(p.pStreak)}</b></div><div><span class="nx-k" style="color:var(--muted)">${p.price!=null?esc(p.book||'Kalshi'):'Fair'}</span><b>${amTxt(p.price!=null?p.price:p.fair)}</b></div><div><span class="nx-k" style="color:var(--muted)">L10</span><b>${pct(p.r10)}</b></div><div><span class="nx-k" style="color:var(--muted)">${why==='Longest streak on the board'?'L5':'Streak'}</span><b>${why==='Longest streak on the board'?(p.r5!=null?pct(p.r5):'—'):p.streak}</b></div></div></button>`;
+  h+=`<div class="nx-fp">${card(long,'Longest streak on the board',long.streak,'straight')}${hi!==long?card(hi,'Highest chance',Math.round(hi.pStreak*100),'% chance'):''}</div>`;
+  return h;
+}
+if(NX){
+  nxSide();
+  const rb=renderBoard; renderBoard=function(){ rb(); const out=$('#boardOut'); if(out&&S.props.length) out.insertAdjacentHTML('afterbegin',nxTop()); nxSports(); };
+  addEventListener('hashchange',()=>setTimeout(nxSports,0));
 }
 addEventListener('hashchange',()=>{ route(); scrollTo(0,0); });
 route();
