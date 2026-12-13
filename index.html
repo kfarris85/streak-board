@@ -460,6 +460,22 @@ html.nx .side .foot{padding:10px 12px 0}
 .nx-xr:last-child{border-bottom:0}
 .nx-xr .s{margin-left:auto;font-size:12px;color:var(--muted)}
 @media(max-width:640px){.nx-fs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Dec 13 2026 (v2): phone first */
+.nx-ft{display:none;align-self:flex-start}
+@media(max-width:640px){
+  html.nx .hero{padding-top:8px}
+  html.nx .hero h2{font-size:22px;margin-bottom:6px}
+  html.nx .tiles .tile{padding:6px 8px} html.nx .tile b{font-size:17px}
+  html.nx .controls{padding:10px;gap:8px}
+  html.nx .ticker{display:none}
+  html.nx .nx-ft{display:inline-flex}
+  html.nx .controls:not(.nx-open) #nxF1{display:none}
+  html.nx .crow input[type=search]{min-height:40px;font-size:15px}
+  html.nx .bh{display:none}
+  html.nx .nx-fp{gap:10px}
+  html.nx .nx-fc{padding:14px}
+}
 </style>
 </head>
 <body>
@@ -1905,6 +1921,7 @@ function nxTop(){
 }
 if(NX){
   nxSide();
+  (()=>{ const c=document.querySelector('#board .controls'), r=c&&c.querySelector('.crow'); if(!r) return; r.id='nxF1'; const b=document.createElement('button'); b.type='button'; b.className='chip nx-ft'; b.setAttribute('aria-expanded','false'); b.textContent='Filters & sort'; b.onclick=()=>{ const o=c.classList.toggle('nx-open'); b.setAttribute('aria-expanded',String(o)); }; const lc=$('#lgChips'); (lc||c).after(b); })();
   const rb=renderBoard; renderBoard=function(){ rb(); const out=$('#boardOut'); if(out&&S.props.length) out.insertAdjacentHTML('afterbegin',nxTop()); nxSports(); };
   addEventListener('hashchange',()=>setTimeout(nxSports,0));
 }
