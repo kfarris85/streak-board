@@ -476,6 +476,75 @@ html.nx .side .foot{padding:10px 12px 0}
   html.nx .nx-fp{gap:10px}
   html.nx .nx-fc{padding:14px}
 }
+
+/* ===== Dec 13 2026: Board = design A, Slate = design B ===== */
+html.nx .hero .tiles,html.nx .hero>h2{display:none}
+html.nx #nxHead{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.nx-h1{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.nx-h1 h2{margin:0;font:800 clamp(22px,3vw,30px)/1.1 var(--f-display);letter-spacing:-.02em;text-transform:none}.nx-h1 span{font-size:12.5px;color:var(--muted)}
+.nx-chips{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px}
+.nx-rec{padding:6px 9px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:11.5px;color:var(--ink);text-decoration:none}
+html.nx .nx-chips .how{margin:0}html.nx .nx-chips .how summary{padding:6px 9px;border-radius:8px;border:1px solid var(--line);font:600 11.5px var(--f-mono);color:var(--muted)}html.nx .nx-chips .how summary::before{content:""}
+html.nx .nx-chips .how[open]{flex-basis:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}html.nx .nx-chips .how[open] summary{display:inline-block;margin-bottom:6px}
+.nx-ban{padding:10px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:12.5px;line-height:1.45;color:var(--ink)}.nx-ban a{color:var(--nx-sky,#5CC8FF)}
+html.nx #board .controls{padding:0;background:transparent;border:0;gap:0}
+html.nx #lgChips,html.nx #slChips{display:flex;gap:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin:0 -2px}
+html.nx #lgChips .chip,html.nx #slChips .chip{flex:none;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);padding:10px 10px;min-height:42px;font-weight:600}
+html.nx #lgChips .chip[aria-pressed="true"],html.nx #slChips .chip[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--accent);background:transparent}
+html.nx #lgChips .chip .n,html.nx #slChips .chip .n{background:transparent;color:inherit;opacity:.8}
+.nx-bar{display:flex;align-items:center;gap:8px;padding:10px 0 8px}
+.nx-sort{flex:1;max-width:340px;display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:10px}
+.nx-sort button{flex:1;min-height:36px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:600 12.5px var(--f-body);cursor:pointer}
+.nx-sort button[aria-pressed="true"]{background:var(--accent);color:#0A0F1C}
+html.nx[data-theme="light"] .nx-sort button[aria-pressed="true"]{color:#fff}
+.nx-fbtn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 13px var(--f-body);cursor:pointer}
+.nx-fbtn[aria-expanded="true"]{border-color:var(--accent)}
+.nx-fold{display:flex;flex-direction:column;gap:10px;padding:12px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.nx-fold[hidden]{display:none}
+html.nx #board .controls #cnt{margin:0 2px 8px}
+html.nx .nx-fold label:has(#sort){display:none}
+.nx-list{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.nx-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer}
+.nx-list>.nx-row:first-child{border-top:0}
+.nx-row:hover{background:color-mix(in srgb,var(--panel2) 50%,transparent)}
+.nx-row.open{background:var(--panel2)}
+.nx-row>.lvt{grid-column:1/-1}
+.nx-ch{font:700 14px/1 var(--f-mono);padding:8px 7px;border-radius:8px;min-width:44px;text-align:center}
+.nx-ch.h0{color:#F87171;background:rgba(248,113,113,.15)}.nx-ch.h1{color:#FB923C;background:rgba(251,146,60,.15)}.nx-ch.h2{color:#FBBF24;background:rgba(251,191,36,.15)}.nx-ch.h3{color:#A3E635;background:rgba(163,230,53,.15)}.nx-ch.h4{color:#4ADE80;background:rgba(74,222,128,.16)}.nx-ch.h5{color:#0A0F1C;background:#22C55E}
+html.nx[data-theme="light"] .nx-ch.h0{color:#B91C1C}html.nx[data-theme="light"] .nx-ch.h1{color:#C2410C}html.nx[data-theme="light"] .nx-ch.h2{color:#A16207}html.nx[data-theme="light"] .nx-ch.h3{color:#4D7C0F}html.nx[data-theme="light"] .nx-ch.h4{color:#15803D}
+.nx-mid{display:flex;flex-direction:column;gap:3px;min-width:0}
+.nx-mid>b{font-size:14.5px;display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-mid>b .star{flex:none;padding:0 2px;margin:-6px 0;min-width:28px;min-height:28px}
+.nx-pk{font-size:12px;font-weight:700;color:var(--nx-sky,#5CC8FF);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-bk{font:600 9.5px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-left:4px}.nx-bk.est{color:var(--accent)}
+.nx-mt{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nx-mt .lv{color:var(--live,#FF4D5E);font-weight:700}
+.nx-rt{display:flex;flex-direction:column;align-items:flex-end;gap:5px}.nx-rt>b{font-size:12px}.nx-rt>b.fire{color:#FB923C}.nx-rt small{font-size:10.5px;color:var(--muted)}
+.nx-l10{display:flex;gap:2px}.nx-l10 i{width:6px;height:10px;border-radius:2px;background:rgba(148,163,184,.35)}.nx-l10 i.h{background:#4ADE80}
+.nx-open{padding:0 14px 14px;background:var(--panel2);display:flex;flex-direction:column;gap:10px}
+.nx-chk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.nx-chk>div{background:var(--bg);border-radius:10px;padding:9px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.nx-chk span{font:600 9.5px/1.2 var(--f-body);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}.nx-chk b{font-size:15px}.nx-chk b.good{color:var(--good)}.nx-chk em{font-style:normal;font-size:11px;color:var(--muted)}
+.nx-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.nx-tags:empty{display:none}
+.nx-open .alts{display:flex;flex-wrap:wrap;gap:6px}
+.nx-foot{margin:10px 4px 0;font-size:11.5px;color:var(--muted);line-height:1.45}
+.nx-hd{margin:0 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.nx-hd>summary{display:flex;gap:8px;align-items:baseline;padding:10px 12px;cursor:pointer;list-style:none;font-size:13px}.nx-hd>summary::-webkit-details-marker{display:none}.nx-hd>summary span{color:var(--muted);font-size:12px}.nx-hd>summary b{color:#FB923C}
+.nx-hd .heat{margin:0 10px 10px;border:0;background:transparent;padding:0}.nx-hd .heat-h{display:none}
+html.nx #slate .sh p,html.nx #slate .eyebrow,html.nx .ticker{display:none!important}
+html.nx #slate .sh h3{font:800 clamp(22px,3vw,30px)/1.1 var(--f-display);letter-spacing:-.02em;text-transform:none;margin:0 0 8px}
+html.nx #board,html.nx .hero[data-page="board"]{max-width:1040px}
+html.nx #slateOut{display:flex;flex-direction:column;gap:10px}
+html.nx #slateOut .dayh{margin:6px 2px 0}
+.nx-g{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer}
+.nx-g:hover{border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.nx-gh{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.nx-gh .nx-tag{flex:none}.nx-gh>span:last-child{flex:none;font-size:12px;color:var(--muted)}.nx-gh>span.lv{color:var(--live,#FF4D5E);font-weight:700}
+.nx-gt{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font:700 15px/1.2 var(--f-display);white-space:nowrap;overflow:hidden}.nx-gt img{width:20px;height:20px;object-fit:contain}.nx-gt i{font-style:normal;color:var(--muted);font-weight:500}.nx-gt b{font-size:14px}
+.nx-gl{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;padding:8px 14px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}.nx-gl b{color:var(--ink)}.nx-gl i{font-style:normal;opacity:.6}.nx-from{font-size:10.5px;color:var(--accent)}
+.nx-gp{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.nx-gp .nx-ch{font-size:12px;padding:5px 6px;min-width:40px}
+.nx-gm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.nx-gm b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nx-gm span{font-size:11.5px;color:var(--nx-sky,#5CC8FF);font-weight:700}
+.nx-gr{flex:none;text-align:right;display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--muted)}.nx-gr b{color:var(--ink);font-size:12.5px}
+.nx-ga{padding:10px 14px;font:600 12.5px var(--f-body);color:var(--nx-sky,#5CC8FF)}
+.nx-gn{padding:10px 14px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+@media (min-width:900px){html.nx #slateOut{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}html.nx #slateOut .dayh{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -1919,10 +1988,126 @@ function nxTop(){
   h+=`<div class="nx-fp">${card(long,'Longest streak on the board',long.streak,'straight')}${hi!==long?card(hi,'Highest chance',Math.round(hi.pStreak*100),'% chance'):''}</div>`;
   return h;
 }
+/* Dec 13 2026: Board = design A (clean list), Slate = design B (by game), Kyle approved the mockups.
+   One header (title, record, How it works), one honesty line (does any priced prop beat its Kalshi price today?),
+   sport tabs, one Sort switch + a Filters button (everything else folds into Filters). Rows: chance chip red -> green,
+   player, prop, game, streak and his last 10 vs the line; tap for the price check and the full detail. */
+const nxIP=o=>o==null||isNaN(o)?null:o<0?-o/(-o+100):100/(o+100);
+const nxHK=c=>c<.55?0:c<.60?1:c<.63?2:c<.66?3:c<.70?4:5;
+const nxKey=p=>p.pid+'|'+p.m.k+'|'+p.side;
+function nxL10(p){
+  const v=(p.vals||[]).slice(-10);
+  if(v.length>=3){ const hit=x=>p.side==='over'?x>p.line:x<p.line; const h=v.map(hit); return {segs:h,n:h.filter(Boolean).length,of:h.length}; }
+  const d=(p.dots||[]).slice(-10); return {segs:d.map(Boolean),n:d.filter(Boolean).length,of:d.length};
+}
+const nxSegH=L=>`<span class="nx-l10" aria-label="Cleared the line in ${L.n} of his last ${L.of}">${L.segs.map(h=>`<i class="${h?'h':''}"></i>`).join('')}</span>`;
+function nxEdgeLine(){
+  const pr=S.props.filter(p=>p.price!=null&&!p.live&&p.game.state==='pre'&&!p.gap);
+  if(!pr.length) return '';
+  const e=pr.map(p=>p.pStreak-nxIP(p.price)), pos=e.filter(x=>x>0).length, best=Math.max(...e);
+  const f=x=>(x>=0?'+':'−')+Math.abs(x*100).toFixed(1);
+  return pos?`<div class="nx-ban"><b>${pos} of ${pr.length} priced props beat their Kalshi price today</b> (best ${f(best)} pts). Edges this small are mostly noise; the <a href="#value">Value</a> page lists them. Streaks are stats, not picks.</div>`
+    :`<div class="nx-ban"><b>No edge today:</b> none of ${pr.length} priced props beats its Kalshi price (closest ${f(best)} pts). Streaks are stats, not picks.</div>`;
+}
+function nxRecChip(){ const s=S.track&&S.track.summary; if(!s||!s.graded) return ''; return `<a class="nx-rec mono" href="#record">Record ${s.hits}–${s.graded-s.hits} (${Math.round(s.hits/s.graded*100)}%)</a>`; }
+function nxRow(p,byP){
+  const k=nxKey(p), op=S.open===k, L=nxL10(p), live=p.game.state==='in', post=p.game.state==='post';
+  const fire=onFire(p);
+  const when=live?`<span class="lv">● ${esc(p.game.detail||'Live')}</span>`:post?esc(p.game.detail||'Final'):esc(tFmt(p.game.date));
+  const book=p.book?`<span class="nx-bk">${esc(p.book)}</span>`:'<span class="nx-bk est">est. line</span>';
+  const g=byP.get(p.lg+p.pid)||[];
+  const alts=g.length>1?`<div class="alts">${g.filter(x=>x!==p).map(x=>`<button class="alt" data-k="${esc(nxKey(x))}" aria-pressed="false">${esc(x.m.lb)} ${x.side==='over'?'o':'u'}${x.line}<b>${pct(x.pStreak)}</b></button>`).join('')}</div>`:'';
+  const need=nxIP(p.price), ed=need!=null&&!p.live?p.pStreak-need:null;
+  const chk=op?`<div class="nx-chk"><div><span>${p.price!=null?esc(p.book||'Kalshi')+' price':'Fair odds'}</span><b class="mono">${amTxt(p.price!=null?p.price:p.fair)}</b><em>${need!=null?'needs '+Math.round(need*100)+'%':'no market price'}</em></div><div><span>Chance</span><b class="mono">${pct(p.pStreak)}</b><em>${p.price!=null?'fair '+amTxt(p.fair):'from his history'}</em></div><div><span>${ed!=null&&ed>0?'Edge':'No edge'}</span><b class="mono ${ed!=null&&ed>0?'good':''}">${ed==null?'—':(ed>=0?'+':'')+(ed*100).toFixed(1)}</b><em>pts vs price</em></div></div>`:'';
+  return `<div class="nx-row${op?' open':''}${fire?' fire':''}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
+    <span class="nx-ch h${nxHK(p.pStreak)}">${pct(p.pStreak)}</span>
+    <span class="nx-mid"><b>${starH(p)}${esc(p.name)}</b><span class="nx-pk mono">${p.side==='over'?'Over':'Under'} ${p.line} ${esc(p.m.lb)} ${book}</span><span class="nx-mt">${esc(p.team)} ${p.home?'vs':'@'} ${esc(p.opp)} · ${when}${/quest|prob|day/i.test(p.inj||'')?` <span class="tag q">${esc(p.inj[0])}</span>`:''}</span></span>
+    <span class="nx-rt"><b class="${fire?'fire':''}">${p.streak===1?'1 straight':p.streak+' straight'}</b>${nxSegH(L)}<small class="mono">${L.n}/${L.of} last ${L.of}</small></span>
+    ${liveH(p)}
+  </div>${op?`<div class="nx-open">${chk}<div class="nx-tags">${matchTag(p)}${useH(p)}</div>${alts}${detail(p)}</div>`:''}`;
+}
+function nxBoard(){
+  const flat=filtered(), out=$('#boardOut');
+  const byP=new Map(); for(const p of flat){ const k=p.lg+p.pid; if(!byP.has(k)) byP.set(k,[]); byP.get(k).push(p); }
+  const groups=[...byP.values()], lead=g=>g.find(p=>S.open===nxKey(p))||g[0], list=groups.map(lead);
+  $('#cnt').textContent=`${groups.length} players · ${flat.length} of ${S.props.length} props match`;
+  if(!S.props.length){ out.innerHTML=`<div class="board empty">No games ahead with box-score data yet. The board fills in once tonight's games are on ESPN's schedule.</div>`; return; }
+  let h='';
+  if(S.gameF){ const g=S.slate.find(x=>x.lg+'|'+x.id===S.gameF); h+=`<div class="gfchip"><span>Only ${g?esc(g.away.name+' @ '+g.home.name):'one game'}</span>${g?`<a href="${gcLink(g)}" target="_blank" rel="noopener">Game Center ↗</a>`:''}<button id="gfx" type="button">✕ All games</button></div>`; }
+  if(!list.length){ out.innerHTML=h+`<div class="board empty">Nothing clears these filters. Try a lower hit rate or streak in Filters.</div>`; return; }
+  const shown=list.slice(0,S.shown);
+  h+=`<div class="nx-list">${shown.map(p=>nxRow(p,byP)).join('')}</div>`;
+  if(list.length>S.shown) h+=`<div class="more"><button class="btn" id="moreBtn">Show ${Math.min(25,list.length-S.shown)} more players (${list.length-S.shown} left)</button></div>`;
+  h+=`<p class="nx-foot">Color = the chance it hits, red → green. Bars = his last 10 games against tonight's line (green = cleared it). Tap a prop for the price check.</p>`;
+  if(shown.some(p=>p.game.state!=='pre'&&!S.live[p.lg+p.game.id]&&Date.now()-(S.liveTry[p.lg+p.game.id]||0)>60e3)) setTimeout(pollLive,50);
+  out.innerHTML=(S.gameF||S.q?'':heatersNX())+h;
+}
+function heatersNX(){ const x=heatersH(nxKey); if(!x) return ''; const n=(x.match(/class="heat-c"/g)||[]).length; return `<details class="nx-hd"><summary><b>Heaters</b><span>${n} under${n===1?'':'s'} on ${FIRE_N}+ straight</span></summary>${x}</details>`; }
+function nxHead(){
+  const hero=document.querySelector('.hero[data-page="board"]'); if(!hero) return;
+  let top=$('#nxHead'); if(!top){ top=document.createElement('div'); top.id='nxHead'; hero.prepend(top); }
+  const how=hero.querySelector('details.how'), c=S.cal;
+  const calN=c?`<p>Chance is calibrated to ${c.n} graded picks: overs hit ${Math.round(c.over.hit*100)}% when the raw number said ${Math.round(c.over.said*100)}%, unders hit ${Math.round(c.under.hit*100)}% (said ${Math.round(c.under.said*100)}%).</p>`:'';
+  if(how&&!how.__nx){ how.__nx=true; how.querySelector('summary').textContent='How it works'; }
+  if(how){ let cn=how.querySelector('.nx-cal'); if(!cn){ cn=document.createElement('div'); cn.className='nx-cal'; how.appendChild(cn); } cn.innerHTML=calN; }
+  const d=new Date().toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
+  const h=`<div class="nx-h1"><h2>Today’s streaks</h2><span>${esc(d)}</span></div><div class="nx-chips">${nxRecChip()}</div>${nxEdgeLine()}`;
+  if(top.__h!==h){ top.innerHTML=h; top.__h=h; }
+  const chips=top.querySelector('.nx-chips'); if(how&&chips&&how.parentNode!==chips) chips.appendChild(how);
+}
+function nxTools(){
+  const c=document.querySelector('#board .controls'); if(!c||c.__nx) return; c.__nx=true;
+  const fold=document.createElement('div'); fold.className='nx-fold'; fold.id='nxFold'; fold.hidden=true;
+  c.querySelectorAll('.crow').forEach(r=>fold.appendChild(r));
+  const bar=document.createElement('div'); bar.className='nx-bar';
+  bar.innerHTML=`<div class="nx-sort" role="group" aria-label="Sort by">${[['chance','Chance'],['streak','Streak'],['edge','Edge']].map(([v,l])=>`<button type="button" data-nxsort="${v}">${l}</button>`).join('')}</div><button type="button" class="nx-fbtn" id="nxFbtn" aria-expanded="false" aria-controls="nxFold"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters<span id="nxFn"></span></button>`;
+  const chips=$('#lgChips'); chips.after(bar); bar.after(fold); fold.after($('#cnt'));
+  const old=c.querySelector('.nx-ft'); if(old) old.remove();
+}
+function nxSyncTools(){
+  document.querySelectorAll('[data-nxsort]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.nxsort===S.sort)));
+  const n=(S.side!=='both')+(!!S.mkt)+(S.hit!==70)+(S.stk!==3)+(!S.noChalk)+(!!S.mAgree)+(!!S.q);
+  const el=$('#nxFn'); if(el) el.textContent=n?` · ${n}`:'';
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-nxsort],#nxFbtn'); if(!t) return;
+  if(t.id==='nxFbtn'){ const f=$('#nxFold'), o=f.hidden; f.hidden=!o; t.setAttribute('aria-expanded',String(o)); return; }
+  S.sort=t.dataset.nxsort; store.set('sort2',S.sort); $('#sort').value=S.sort; S.shown=25; nxSyncTools(); renderBoard();
+});
+/* ---------- Slate, design B: one card per game with its top props ---------- */
+function nxSlate(){
+  const lgs=['all',...Object.keys(LGS).filter(l=>S.slate.some(g=>g.lg===l))];
+  if(!lgs.includes(S.slLg)) S.slLg='all';
+  $('#slChips').innerHTML=lgs.map(l=>`<button class="chip" data-sl="${l}" aria-pressed="${S.slLg===l}">${l==='all'?'All':LGS[l].label}<span class="n">${l==='all'?S.slate.length:S.slate.filter(g=>g.lg===l).length}</span></button>`).join('');
+  const gs=S.slate.filter(g=>S.slLg==='all'||g.lg===S.slLg).filter(g=>!(g.lg==='cbb'&&S.slLg==='all'&&!g.home.rank&&!g.away.rank&&!matchPick(g)));
+  if(!gs.length){ $('#slateOut').innerHTML='<div class="empty">No games on the slate.</div>'; return; }
+  let h='', day='';
+  for(const g of gs){
+    const dd=dFmt(g.date); if(dd!==day){ day=dd; h+=`<div class="dayh">${esc(dd)}</div>`; }
+    const o=g.odds||{}, live=g.state==='in', post=g.state==='post', mv=S.moves.by[g.lg+'|'+g.away.abbr+'|'+g.home.abbr];
+    const fav=o.homeLine==null?null:(o.homeLine<=0?spTxt(g.home.abbr,o.homeLine):spTxt(g.away.abbr,-o.homeLine));
+    const from=(a,b,sp)=>a!=null&&b!=null&&a!==b?` <span class="nx-from">from ${sp&&a>0?'+':''}${a}</span>`:'';
+    const pk=matchPick(g);
+    const ps=S.props.filter(p=>p.lg===g.lg&&p.game.id===g.id&&!p.gap);
+    const seen=new Set(), top=ps.slice().sort((a,b)=>(b.streak>=2)-(a.streak>=2)||b.pStreak-a.pStreak||b.streak-a.streak).filter(p=>{ if(seen.has(p.pid)) return false; seen.add(p.pid); return true; }).slice(0,3);
+    const sc=t=>g.state==='pre'?'':`<b class="mono">${esc(t.score)}</b>`;
+    const line=[fav&&`Spread <b class="mono">${esc(fav)}</b>${mv?from(mv.sp[0],mv.sp[1],1):''}`,o.total!=null&&`O/U <b class="mono">${o.total}</b>${mv?from(mv.tot[0],mv.tot[1]):''}`,pk&&`Model <b>${esc(pk.spreadPick||pk.pick)}</b>${pk.cover?` ${pk.cover}%`:pk.win?` ${pk.win}%`:''}`].filter(Boolean).join('<i>·</i>');
+    const prow=p=>{ const L=nxL10(p); return `<div class="nx-gp"><span class="nx-ch h${nxHK(p.pStreak)}">${pct(p.pStreak)}</span><span class="nx-gm"><b>${esc(p.name)}</b><span class="mono">${p.side==='over'?'O':'U'} ${p.line} ${esc(p.m.lb)}</span></span><span class="nx-gr"><b class="mono">${L.n}/${L.of}</b><span>${p.streak===1?'1 straight':p.streak+' straight'}</span></span></div>`; };
+    h+=`<section class="nx-g" data-gs="${esc(g.lg+'|'+g.id)}" role="button" tabindex="0" aria-label="Player props for ${esc(g.away.name)} at ${esc(g.home.name)}">
+      <div class="nx-gh"><span class="nx-tag">${esc(LGS[g.lg].label)}</span><span class="nx-gt">${g.away.logo?`<img src="${esc(g.away.logo)}" alt="" loading="lazy">`:''}${esc(g.away.abbr||g.away.name)} ${sc(g.away)} <i>@</i> ${g.home.logo?`<img src="${esc(g.home.logo)}" alt="" loading="lazy">`:''}${esc(g.home.abbr||g.home.name)} ${sc(g.home)}</span><span class="${live?'lv':''}">${live?'● '+esc(g.detail):post?esc(g.detail||'Final'):esc(tFmt(g.date))}</span></div>
+      ${line?`<div class="nx-gl">${line}</div>`:''}
+      ${top.length?top.map(prow).join(''):'<div class="nx-gn">No player props for this game yet.</div>'}
+      ${ps.length?`<div class="nx-ga">All ${ps.length} props in this game ›</div>`:''}
+    </section>`;
+  }
+  $('#slateOut').innerHTML=h;
+}
+
 if(NX){
   nxSide();
-  (()=>{ const c=document.querySelector('#board .controls'), r=c&&c.querySelector('.crow'); if(!r) return; r.id='nxF1'; const b=document.createElement('button'); b.type='button'; b.className='chip nx-ft'; b.setAttribute('aria-expanded','false'); b.textContent='Filters & sort'; b.onclick=()=>{ const o=c.classList.toggle('nx-open'); b.setAttribute('aria-expanded',String(o)); }; const lc=$('#lgChips'); (lc||c).after(b); })();
-  const rb=renderBoard; renderBoard=function(){ rb(); const out=$('#boardOut'); if(out&&S.props.length) out.insertAdjacentHTML('afterbegin',nxTop()); nxSports(); };
+  nxTools();
+  const rb=renderBoard; renderBoard=function(){ nxHead(); nxSyncTools(); if(S.view==='list') nxBoard(); else rb(); nxSports(); };   // Dec 13: design A
+  renderSlate=function(){ nxSlate(); };   // Dec 13: design B
   addEventListener('hashchange',()=>setTimeout(nxSports,0));
 }
 addEventListener('hashchange',()=>{ route(); scrollTo(0,0); });
