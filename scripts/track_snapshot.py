@@ -40,7 +40,7 @@ PICK = """() => {
       const k = [ymd(p.game.date), p.lg, p.game.id, p.pid, p.m.k, p.side].join('|');
       const r = recs[k] || (recs[k] = {k, d: ymd(p.game.date), t: p.game.date.toISOString(), lg: p.lg, gid: p.game.id, pid: p.pid,
         name: p.name, pos: p.pos, team: p.team, opp: p.oppName || p.opp, home: p.home, mk: p.m.k, mkl: p.m.lb, side: p.side, line: p.line,
-        price: p.price, fair: p.fair, book: p.book, p: +p.p.toFixed(3), ps: +p.pStreak.toFixed(3), mp: p.mp == null ? null : +p.mp.toFixed(3), r10: +p.r10.toFixed(2), r5: +p.r5.toFixed(2), rs: +p.rs.toFixed(2),
+        price: p.price, fair: p.fair, book: p.book, p: +p.p.toFixed(3), ps: +p.pStreak.toFixed(3), pr: p.pRaw == null ? null : +p.pRaw.toFixed(3), mp: p.mp == null ? null : +p.mp.toFixed(3), r10: +p.r10.toFixed(2), r5: +p.r5.toFixed(2), rs: +p.rs.toFixed(2),
         streak: p.streak, n: p.n, model: p.model ? (p.model.agree ? 1 : p.model.against ? -1 : 0) : null, score: +p.score.toFixed(1), proj: +p.proj.toFixed(2), drank: p.rank, ranks: {}});
       r.ranks[lg] = i + 1;
     });
