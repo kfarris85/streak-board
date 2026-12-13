@@ -376,6 +376,16 @@ body.drawer .side{transform:none} body.drawer .scrim{opacity:1;pointer-events:au
   .scrim,.hb{display:none}
   body{padding-left:220px}
 }
+
+/* Dec 12 2026: Game Center links */
+.gcpk{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0 2px;background:var(--panel2)}
+.gcpk.none{font-size:13px;color:var(--muted)} .gcpk a{color:var(--accent);text-decoration:none;font-weight:600}
+.gcpk-h{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px}
+.gcpk-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+.gcpk-g div{display:flex;flex-direction:column;gap:2px} .gcpk-g span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.gcpk-g b{font-size:15px} .gcpk-g small{font-size:12px;color:var(--muted)}
+.gcpk-w{margin:6px 0 0;font-size:12.5px;color:var(--muted);line-height:1.35}
+.pbs{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px} .pbs a{color:var(--accent);font-size:13px;text-decoration:none;font-weight:600}
 </style>
 </head>
 <body>
@@ -1108,7 +1118,7 @@ function detail(p){
     </div>
     ${p.rungs&&p.rungs.length>1?ladder(p):''}
     <div class="why">${why.join(' · ')}. ${p.book?`Line from ${esc(p.book)}.`:'Est. line, not a sportsbook line: check your book before you play it.'}</div>
-    ${logBetH(p)}
+    ${parlayBtnH(p)}${logBetH(p)}
   </div>`;
 }
 /* Dec 12 2026: log a real bet on this prop straight into the Game Center's "My bets" (same site, same storage) */
@@ -1204,7 +1214,8 @@ function renderBoard(){
 
 /* ---------------- game sheet: every prop for one game (tap a Slate card) ---------------- */
 S.gs=null; S.gsAll=false; S.gsOpen=null;
-if(QS.get('game')) S.gameF=QS.get('game');   // ?game=<lg>|<ESPN id>: one game's props (linked from the Game Center cards)
+if(QS.get('game')) S.gameF=QS.get('game');
+if(QS.get('q')){ S.q=QS.get('q'); setTimeout(()=>{ const el=$('#q'); if(el) el.value=S.q; },0); }   // ?q=<name>: the Game Center's player page links here   // ?game=<lg>|<ESPN id>: one game's props (linked from the Game Center cards)
 const GC_URL='https://kfarris85.github.io/dashboard/';
 const gcLink=g=>`${GC_URL}?lg=${g.lg}&g=${g.id}&d=${ymd(g.date)}`;
 function openGame(k){ S.gs=k; S.gsOpen=null; renderGS(); $('#gsheet').hidden=false; document.documentElement.style.overflow='hidden'; $('#gsheet .gsb').scrollTop=0; pollLive(); }
@@ -1217,7 +1228,8 @@ function renderGS(){
   const fav=o.homeLine==null?'':(o.homeLine<=0?spTxt(g.home.abbr,o.homeLine):spTxt(g.away.abbr,-o.homeLine));
   const when=g.state==='in'?`<span class="lv">● ${esc(g.detail||'Live')}</span>`:g.state==='post'?esc(g.detail||'Final'):esc(dFmt(g.date)+' · '+tFmt(g.date));
   let h=`<div class="gsh"><div class="t1"><h3>${esc(g.away.name)} @ ${esc(g.home.name)}</h3><button class="x" id="gsx" type="button" aria-label="Close">✕</button></div>
-    <div class="sub">${LGS[g.lg].label} · ${when}${g.state!=='pre'?` · ${esc(g.away.abbr)} ${esc(g.away.score)}–${esc(g.home.abbr)} ${esc(g.home.score)}`:''}${fav?` · ${esc(fav)}`:''}${o.total!=null?` · O/U ${o.total}`:''}${pk?` · Model: ${esc(pk.spreadPick||pk.pick)}${pk.best?' ★':''}`:''}</div>
+    <div class="sub">${LGS[g.lg].label} · ${when}${g.state!=='pre'?` · ${esc(g.away.abbr)} ${esc(g.away.score)}–${esc(g.home.abbr)} ${esc(g.home.score)}`:''}${fav?` · ${esc(fav)}`:''}${o.total!=null?` · O/U ${o.total}`:''}</div>
+ ${gcPickH(g,pk)}
     <div class="ctl"><button class="chip" data-gsall="0" aria-pressed="${!S.gsAll}">70%+ L10</button><button class="chip" data-gsall="1" aria-pressed="${S.gsAll}">All props (${all.length})</button><button class="chip" id="gsBoard" type="button">Open on Board ›</button><a class="chip" href="${gcLink(g)}" target="_blank" rel="noopener">Game Center ↗</a></div></div>`;
   if(!ps.length) h+=`<div class="board empty" style="margin-top:12px">${all.length?'No props at 70%+ — tap “All props”.':'No player props for this game (players need enough games and minutes to qualify).'}</div>`;
   for(const side of ['away','home']){
@@ -1235,6 +1247,16 @@ function renderGS(){
     }
   }
   $('#gsIn').innerHTML=h;
+}
+
+/* the Game Center's pick for this game, at the top of the game sheet */
+function gcPickH(g,pk){
+  if(!pk) return `<div class="gcpk none">No Game Center pick for this game. <a href="${gcLink(g)}" target="_blank" rel="noopener">Game Center ↗</a></div>`;
+  const bits=[];
+  bits.push(`<div><span>Pick</span><b>${esc(pk.pick||'')}${pk.best?' ★':''}</b>${pk.win?`<small>${pk.win}% to win</small>`:''}</div>`);
+  if(pk.spreadPick) bits.push(`<div><span>Spread</span><b>${esc(pk.spreadPick)}</b>${pk.cover?`<small>${pk.cover}% cover</small>`:''}</div>`);
+  if(pk.lean&&pk.total) bits.push(`<div><span>Total</span><b>${esc(pk.lean)} ${esc(pk.total)}</b>${pk.fTotal?`<small>model ${(+pk.fTotal).toFixed(1)}</small>`:''}</div>`);
+  return `<div class="gcpk"><div class="gcpk-h"><b>Game Center pick</b><a href="${gcLink(g)}" target="_blank" rel="noopener">Open game ↗</a></div><div class="gcpk-g">${bits.join('')}</div>${pk.why?`<p class="gcpk-w">${esc(String(pk.why).length>170?String(pk.why).slice(0,167)+'…':pk.why)}</p>`:''}</div>`;
 }
 
 /* ---------------- Value: Kalshi-priced props sorted by edge ---------------- */
@@ -1310,11 +1332,58 @@ const starH=p=>{ const on=isMine(p); return `<button class="star" type="button" 
 function updMyBadge(){ const n=S.my.filter(x=>!x.res).length, el=$('#myN'); if(el) el.textContent=n||''; }
 function toggleMine(p){
   const k=myKey(p), i=S.my.findIndex(x=>x.k===k);
-  if(i>=0) S.my.splice(i,1);
+  if(i>=0){ gcTwinDel(S.my[i]); S.my.splice(i,1); }
   else S.my.unshift({k,lg:p.lg,gid:p.game.id,pid:p.pid,name:p.name,team:p.team,opp:p.oppName||p.opp,home:p.home,t:p.game.date.toISOString(),
     mk:p.m.k,mkl:p.m.lb,side:p.side,line:p.line,book:p.book,price:p.price,fair:p.fair,r10:p.r10,streak:p.streak,saved:Date.now(),res:null,val:null});
+  if(i<0) gcTwinAdd(S.my[0]);
   saveMy();
 }
+/* Dec 12 2026: shared with the Game Center (same site, same storage). Its saved props live in 'mgc_watch':
+   starring here adds the twin there and removing removes it; its saved props show up here (sbFromGC). */
+const GC_MAP={bb:{pts:['PTS',['points']],reb:['REB',['totalRebounds']],ast:['AST',['assists']],tpm:['3PM',['threePointFieldGoalsMade']],
+    pra:['PRA',['points','totalRebounds','assists']],pr:['P+R',['points','totalRebounds']],pa:['P+A',['points','assists']],ra:['R+A',['totalRebounds','assists']]},
+  fb:{pass_yds:['Pass YDS',['passingYards']],pass_td:['Pass TD',['passingTouchdowns']],rush_yds:['Rush YDS',['rushingYards']],rec:['REC',['receptions']],
+    rec_yds:['Rec YDS',['receivingYards']],rr_yds:['Rush+Rec YDS',['rushingYards','receivingYards']],atd:['Rush+Rec TD',['rushingTouchdowns','receivingTouchdowns']]}};
+const gcFam=lg=>BBL(lg)?'bb':FB(lg)?'fb':null;
+function gcRead(){ try{ const v=JSON.parse(localStorage.getItem('mgc_watch')||'[]'); return Array.isArray(v)?v:[]; }catch(e){ return []; } }
+function gcWrite(a){ try{ localStorage.setItem('mgc_watch',JSON.stringify(a)); }catch(e){} }
+function gcTwinAdd(x){
+  const m=(GC_MAP[gcFam(x.lg)]||{})[x.mk], lab=m?m[0]:x.mkl, id=[x.lg,String(x.pid),lab,x.line,x.side].join('|');
+  const a=gcRead(); if(a.some(w=>w.sbk===x.k||w.id===id)) return;
+  a.push({id,lg:x.lg,pid:String(x.pid),name:x.name,img:'',lab,keys:m?m[1]:null,line:x.line,dir:x.side,gid:String(x.gid),t:+new Date(x.t),
+    opp:x.opp||'',at:x.home?'vs':'@',p:null,saved:Date.now(),sbk:x.k,src:'sb'}); gcWrite(a);
+}
+function gcTwinDel(x){ if(!x) return; const a=gcRead(), b=a.filter(w=>!(w.sbk===x.k||(x.dw&&w.id===x.dw))); if(b.length!==a.length) gcWrite(b); }
+function sbFromGC(){   // Game Center saved props (hoops and football) -> My Picks
+  let ch=false; const now=Date.now();
+  for(const w of gcRead()){
+    if(!w.gid||!w.t||now-w.t>2*864e5||w.src==='sb') continue;
+    const fam=GC_MAP[gcFam(w.lg)]; if(!fam) continue; const j=JSON.stringify(w.keys), mk=Object.keys(fam).find(k=>JSON.stringify(fam[k][1])===j); if(!mk) continue;
+    const k=[w.lg,w.gid,w.pid,mk,w.dir].join('|'); if(S.my.some(x=>x.k===k||x.dw===w.id)) continue;
+    const M=(MK[w.lg]||[]).find(m=>m.k===mk);
+    S.my.unshift({k,lg:w.lg,gid:w.gid,pid:String(w.pid),name:w.name,team:'',opp:w.opp||'',home:w.at==='vs',t:new Date(w.t).toISOString(),mk,mkl:M?M.lb:w.lab,
+      side:w.dir,line:w.line,book:'',price:null,fair:null,r10:null,streak:null,saved:w.saved||now,res:null,val:null,dw:w.id,src:'gc'}); ch=true; }
+  if(ch) saveMy(); return ch;
+}
+addEventListener('storage',e=>{ if(e.key!=='sb.my'&&e.key!=='mgc_watch') return;
+  try{ S.my=JSON.parse(localStorage.getItem('sb.my')||'[]')||[]; }catch(_){} sbFromGC(); updMyBadge();
+  if(location.hash==='#picks') renderMy(); else if(S.props.length){ renderBoard(); renderGS(); } });
+/* send a prop to the Game Center's Parlay builder (its 'mgc_parlay'); the Game Center sets the leg's curve from sb:{ch,price,fair} */
+const pbId=p=>['prop',p.lg,String(p.pid),p.m.lb,p.side].join('|');
+function gcParlay(){ try{ const v=JSON.parse(localStorage.getItem('mgc_parlay')||'null'); if(v&&Array.isArray(v.legs)) return v; }catch(e){} return {legs:[],stake:10,f:'all'}; }
+const inParlay=p=>gcParlay().legs.some(L=>L.id===pbId(p));
+function parlayBtnH(p){ if(p.game.state!=='pre') return ''; const on=inParlay(p);
+  return `<div class="pbs"><button class="btn${on?' ghost':''}" type="button" data-pbsend="${esc(myKey(p))}">${on?'✓ In parlay':'+ Parlay'}</button><a href="${GC_URL}?lg=parlay" target="_blank" rel="noopener">Open Parlay builder ↗</a></div>`; }
+document.addEventListener('click',e=>{ const t=e.target.closest('[data-pbsend]'); if(!t) return; e.stopPropagation();
+  const p=S.props.find(q=>myKey(q)===t.dataset.pbsend); if(!p) return; const v=gcParlay(), id=pbId(p), i=v.legs.findIndex(L=>L.id===id);
+  if(i>=0) v.legs.splice(i,1);
+  else { // one leg per player stat, like the Game Center does
+    v.legs=v.legs.filter(L=>!(L.kind==='prop'&&L.lg===p.lg&&String(L.pid)===String(p.pid)&&L.stat===p.m.lb));
+    if(v.legs.length>=12){ alert('The parlay already has 12 legs.'); return; }
+    v.legs.push({id,kind:'prop',lg:p.lg,gid:String(p.game.id),t:+p.game.date,away:p.game.away.abbr,home:p.game.home.abbr,side:p.side,player:p.name,pid:String(p.pid),
+      stat:p.m.lb,main:p.line,line:p.line,sb:{ch:p.pStreak,price:p.price??null,fair:p.fair??null}}); }
+  try{ localStorage.setItem('mgc_parlay',JSON.stringify(v)); }catch(_){}
+  const on=i<0; t.textContent=on?'✓ In parlay':'+ Parlay'; t.classList.toggle('ghost',on); },true);
 function myGame(x){
   const g=S.slate.find(g=>g.lg===x.lg&&g.id===String(x.gid)); if(g) return g;
   const t=new Date(x.t); return {id:String(x.gid),lg:x.lg,date:t,state:x.res||Date.now()-t>5*3600e3?'post':Date.now()>t?'in':'pre',detail:'',stub:true};
@@ -1358,8 +1427,8 @@ function renderMy(){
     else st=tFmt(g.date).replace(' ','<br>');
     const note=cur&&!x.res&&cur.line!==x.line?`<div class="note">Line now ${x.side==='over'?'o':'u'}${cur.line}${cur.price!=null?` (${esc(cur.book)} ${am(cur.price)})`:''}</div>`:'';
     return `<div class="mp"><div class="st ${cls}">${st}</div>
-      <div class="who"><b>${esc(x.name)}</b><small>${esc(LGS[x.lg]?LGS[x.lg].label:x.lg)} · ${esc(x.team)} ${x.home?'vs':'@'} ${esc(x.opp)} · ${esc(x.mkl)}</small></div>
-      <div class="ln2">${x.side==='over'?'o':'u'}${x.line}${x.res&&x.val!=null?` → ${x.val}`:''}<small>${x.price!=null?`${esc(x.book||'')} ${am(x.price)}`:`fair ${am(x.fair)}`} · ${pct(x.r10)} L10</small></div>
+      <div class="who"><b>${esc(x.name)}</b><small>${esc(LGS[x.lg]?LGS[x.lg].label:x.lg)} · ${x.team?esc(x.team)+' ':''}${x.home?'vs':'@'} ${esc(x.opp)} · ${esc(x.mkl)}</small></div>
+      <div class="ln2">${x.side==='over'?'o':'u'}${x.line}${x.res&&x.val!=null?` → ${x.val}`:''}<small>${x.src==='gc'?'from Game Center':`${x.price!=null?`${esc(x.book||'')} ${am(x.price)}`:`fair ${am(x.fair)}`} · ${pct(x.r10)} L10`}</small></div>
       <button class="x" type="button" data-unstar="${esc(x.k)}" aria-label="Remove">✕</button>
       ${ps&&!x.res&&!g.stub?liveH(ps):''}${note}</div>`;
   };
@@ -1371,7 +1440,7 @@ function renderMy(){
   if(older.length) h+=`<details style="margin-top:12px"><summary class="mpg" style="cursor:pointer">History (${older.length})</summary><div class="mpl">${older.sort((a,b)=>new Date(b.t)-new Date(a.t)).map(x=>row(x,myGame(x))).join('')}</div></details>`;
   out.innerHTML=h;
 }
-updMyBadge();
+sbFromGC(); updMyBadge();
 
 /* ---------------- render: slate ---------------- */
 function renderSlate(){
@@ -1527,7 +1596,7 @@ document.addEventListener('click',e=>{
   if(t.id==='gsBoard'){ S.gameF=S.gs; S.shown=25; closeGame(); location.hash='#board'; renderBoard(); scrollTo(0,0); return; }
   if(t.id==='gfx'){ S.gameF=null; S.shown=25; renderBoard(); return; }
   if(t.dataset.gk){ S.gsOpen=S.gsOpen===t.dataset.gk?null:t.dataset.gk; renderGS(); return; }
-  if(t.dataset.unstar){ S.my=S.my.filter(x=>x.k!==t.dataset.unstar); saveMy(); renderMy(); return; }
+  if(t.dataset.unstar){ gcTwinDel(S.my.find(x=>x.k===t.dataset.unstar)); S.my=S.my.filter(x=>x.k!==t.dataset.unstar); saveMy(); renderMy(); return; }
   if(t.id==='myClear'){ S.my=S.my.filter(x=>!x.res); saveMy(); renderMy(); return; }
   if(t.dataset.dsp){ e.stopPropagation(); S.dsp=t.dataset.dsp; store.set('dsp',S.dsp); renderBoard(); renderGS(); return; }
   if(t.dataset.vmin!=null){ S.vmin=+t.dataset.vmin; store.set('vmin',String(S.vmin)); renderValue(); return; }

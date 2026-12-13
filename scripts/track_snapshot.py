@@ -5,6 +5,8 @@
 
 --export (workflow "Board export", every 2 hours): the top 5 players (lead prop, default filters)
 for every game not yet final, keyed "<league>|<ESPN game id>", for the dashboard's game cards.
+Also writes streaks.json next to it: every prop on the board (no filters) for games not yet final,
+keyed "<league>|<player id>", for the dashboard's Player props page, Prop spotlight and Parlay builder.
 
 Opens the live Streak Board in a headless browser with the default filters (hit L10 >= 70%,
 streak >= 3, heavy chalk hidden), and writes the top 25 players (his lead prop) for All leagues
@@ -77,7 +79,16 @@ EXPORT_JS = """() => {
         book: p.book, price: p.price, fair: p.fair, model: p.model ? (p.model.agree ? 1 : p.model.against ? -1 : 0) : null});
     }
   }
-  return {updated: new Date().toISOString(), games};
+  // every prop on the board, for the dashboard (player page, spotlight, parlay legs)
+  const players = {}, r2 = v => v == null ? null : Math.round(v * 100) / 100;
+  for (const p of S.props) {
+    if (p.game.state === 'post') continue;
+    const k = p.lg + '|' + p.pid, P = players[k] || (players[k] = {n: p.name, tm: p.team, g: String(p.game.id), t: p.game.date.toISOString(),
+      a: p.game.away.abbr, h: p.game.home.abbr, P: []});
+    P.P.push([p.m.k, p.m.lb, p.side, p.line, r2(p.r10), p.streak, r2(p.pStreak), p.price ?? null, p.book || '', p.fair ?? null]);
+  }
+  return {updated: new Date().toISOString(), games, streaks: {updated: new Date().toISOString(),
+    cols: ['mk', 'label', 'side', 'line', 'r10', 'streak', 'chance', 'price', 'book', 'fair'], players}};
 }"""
 
 with sync_playwright() as p:
@@ -90,7 +101,10 @@ with sync_playwright() as p:
     if EXPORT:
         top = pg.evaluate(EXPORT_JS)
         b.close()
+        streaks = top.pop("streaks")
         json.dump(top, open(OUT, "w"), separators=(",", ":"))
+        json.dump(streaks, open(OUT.replace("top_props.json", "streaks.json"), "w"), separators=(",", ":"))
+        print(f"exported {len(streaks['players'])} players to streaks.json")
         print(f"exported top props for {len(top['games'])} games")
         sys.exit(0)
     picks = pg.evaluate(PICK)
