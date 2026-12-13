@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
-<script>/* Dec 13 2026: new design soft launch, shared with the Game Center. ?new=1 on, ?new=0 off */try{var nq=new URLSearchParams(location.search).get('new');if(nq==='1'||nq==='0')localStorage.setItem('mgc_nx',nq);if(localStorage.getItem('mgc_nx')==='1'){document.documentElement.classList.add('nx');document.documentElement.setAttribute('data-theme',localStorage.getItem('mgc_theme')||'dark');}}catch(e){}</script>
+<script>/* Dec 13 2026: the new design is permanent (Kyle). The classic design is saved as classic.html. */try{document.documentElement.classList.add('nx');document.documentElement.setAttribute('data-theme',localStorage.getItem('mgc_theme')||'dark');}catch(e){document.documentElement.classList.add('nx');}</script>
 <style>
 /* Same look as Model Game Center: sticky header, swipeable chip strips, panels on a muted background. */
 :root{
@@ -479,7 +479,7 @@ html.nx .side .foot{padding:10px 12px 0}
 </style>
 </head>
 <body>
-<aside class="side" id="side" aria-label="Menu"><div class="sbr">Streak<span>Board</span></div><a href="#board" data-nav="board"><span class="ic">🔥</span>Board</a><a href="#slate" data-nav="slate"><span class="ic">📅</span>Slate</a><a href="#picks" data-nav="picks"><span class="ic">⭐</span>My Picks<span class="myn" ></span></a><a href="#value" data-nav="value"><span class="ic">💎</span>Value</a><a href="#tools" data-nav="tools"><span class="ic">🧮</span>Tools</a><a href="#record" data-nav="record"><span class="ic">📈</span>Record</a><hr><a href="https://kfarris85.github.io/dashboard/" title="Game Center"><span class="ic">🏟️</span>Game Center&nbsp;↗</a><a href="?new=1" title="Preview the new design"><span class="ic">✨</span>Try the new design</a><div class="foot"><div id="upd2"></div>Stats only · not betting advice</div></aside><div class="scrim" id="scrim"></div><header class="bar">
+<aside class="side" id="side" aria-label="Menu"><div class="sbr">Streak<span>Board</span></div><a href="#board" data-nav="board"><span class="ic">🔥</span>Board</a><a href="#slate" data-nav="slate"><span class="ic">📅</span>Slate</a><a href="#picks" data-nav="picks"><span class="ic">⭐</span>My Picks<span class="myn" ></span></a><a href="#value" data-nav="value"><span class="ic">💎</span>Value</a><a href="#tools" data-nav="tools"><span class="ic">🧮</span>Tools</a><a href="#record" data-nav="record"><span class="ic">📈</span>Record</a><hr><a href="https://kfarris85.github.io/dashboard/" title="Game Center"><span class="ic">🏟️</span>Game Center&nbsp;↗</a><div class="foot"><div id="upd2"></div>Stats only · not betting advice</div></aside><div class="scrim" id="scrim"></div><header class="bar">
   <div class="wrap">
     <div class="brand">
       <div class="bl"><button class="hb" id="hb" aria-label="Open menu"><i></i></button><h1>Streak<span>Board</span></h1><span class="pgname" id="pgName" style="display:none"></span></div>
@@ -1883,7 +1883,7 @@ function nxSide(){
     +`<div class="nx-grp">Sports</div><div id="nxSports"></div>`
     +`<details class="nx-rs"${location.hash==='#record'?' open':''}><summary>Record &amp; calibration${NXI.chev}</summary>${a('record','value','Track record')}</details>`
     +`<div class="nx-seg" role="group" aria-label="Theme">${[['dark','Dark'],['light','Light'],['auto','Auto']].map(([v,l])=>`<button type="button" data-nxtheme="${v}" aria-pressed="${th===v}">${l}</button>`).join('')}</div>`
-    +`<button type="button" class="nx-link" data-nxoff="1">Switch back to the classic design</button>`
+    +`<a class="nx-link" href="classic.html" style="display:block">Old design (saved copy)</a>`
     +`<div class="foot"><div id="upd2"></div>Stats only · not betting advice</div>`;
   const bb=document.createElement('nav'); bb.className='nxbb'; bb.id='nxbb'; bb.setAttribute('aria-label','Main');
   bb.innerHTML=`<a href="#board" data-nav="board">${NXI.board}Board</a><a href="#slate" data-nav="slate">${NXI.slate}Slate</a><a href="#picks" data-nav="picks">${NXI.picks}My Picks</a><a href="${GC_URL}">${NXI.gc}Game Center</a><button type="button" data-nxmenu="1">${NXI.menu}Menu</button>`;
