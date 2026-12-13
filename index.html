@@ -545,6 +545,41 @@ html.nx #slateOut .dayh{margin:6px 2px 0}
 .nx-ga{padding:10px 14px;font:600 12.5px var(--f-body);color:var(--nx-sky,#5CC8FF)}
 .nx-gn{padding:10px 14px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
 @media (min-width:900px){html.nx #slateOut{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}html.nx #slateOut .dayh{grid-column:1/-1}}
+/* Dec 13 2026: motion layer (see the motion script) */
+.mo-od{display:inline-flex;flex-direction:column;height:var(--lh,1.15em);overflow:hidden;vertical-align:top}
+.mo-od>span{display:block;height:var(--lh,1.15em);line-height:var(--lh,1.15em);animation:moOd .7s cubic-bezier(.3,.7,.2,1) forwards}
+@keyframes moOd{to{transform:translateY(-100%)}}
+.mo-flash{animation:moFlash 1.6s ease-out}
+@keyframes moFlash{0%{box-shadow:0 0 0 2px var(--mo-c,var(--accent)),0 0 26px color-mix(in srgb,var(--mo-c,var(--accent)) 50%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+.mo-in{animation:moIn .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--mo-d,0ms)}
+@keyframes moIn{from{opacity:0;transform:translateY(10px)}}
+.mo-page{animation:moPage .32s ease-out}
+@keyframes moPage{from{opacity:0;transform:translateY(6px)}}
+.mo-fill{animation:moFill .8s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--mo-d,0ms);transform-origin:left center}
+@keyframes moFill{from{transform:scaleX(0)}}
+.mo-pop{animation:moPop .35s ease-out both;animation-delay:var(--mo-d,0ms)}
+@keyframes moPop{from{transform:scale(.3);opacity:0}}
+span.mo-flip,b.mo-flip,em.mo-flip{display:inline-block}
+.mo-flip{animation:moFlip .9s cubic-bezier(.2,.7,.2,1);border-radius:6px}
+.mo-flip.mo-fg{animation:moFlip .9s cubic-bezier(.2,.7,.2,1),moFg 1.3s ease-out}.mo-flip.mo-fb{animation:moFlip .9s cubic-bezier(.2,.7,.2,1),moFb 1.3s ease-out}
+@keyframes moFlip{0%{transform:perspective(300px) rotateX(90deg)}60%{transform:perspective(300px) rotateX(-12deg)}100%{transform:none}}
+@keyframes moFg{0%{background-color:rgba(61,220,151,.5)}100%{background-color:transparent}}
+@keyframes moFb{0%{background-color:rgba(255,107,107,.5)}100%{background-color:transparent}}
+.mo-tkin{animation:moTk .6s cubic-bezier(.2,.7,.2,1)}
+@keyframes moTk{from{opacity:0;transform:translateY(14px)}}
+.mo-skel{position:relative;min-height:110px;color:transparent!important;overflow:hidden;border-radius:14px;background:var(--panel,#111A2C)!important;border:1px solid var(--line,#1F2B44)}
+.mo-skel>*{visibility:hidden}
+.mo-skel::before{content:"";position:absolute;left:18px;right:18px;top:20px;bottom:20px;background:linear-gradient(var(--panel2,#18233A) 0 0) 0 0/55% 14px no-repeat,linear-gradient(var(--panel2,#18233A) 0 0) 0 30px/85% 12px no-repeat,linear-gradient(var(--panel2,#18233A) 0 0) 0 54px/70% 12px no-repeat;border-radius:6px}
+.mo-skel::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.07) 50%,transparent 80%);transform:translateX(-100%);animation:moShim 1.4s ease-in-out infinite}
+@keyframes moShim{to{transform:translateX(100%)}}
+@keyframes moRing{0%{box-shadow:0 0 0 0 color-mix(in srgb,currentColor 55%,transparent)}70%{box-shadow:0 0 0 6px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes moFire{0%,100%{filter:drop-shadow(0 0 2px rgba(255,120,0,.35))}50%{filter:drop-shadow(0 0 7px rgba(255,150,0,.95))}}
+@media (prefers-reduced-motion:reduce){.mo-skel::after{animation:none}.mo-od>span{animation:none}}
+@media (prefers-reduced-motion:no-preference){
+  html.nx .lv{animation:moBlink 2.2s ease-in-out infinite}
+  .nx-rt b.fire,.nx-row.fire .nx-rt b{animation:moFire 1.6s ease-in-out infinite}
+}
+@keyframes moBlink{50%{opacity:.55}}
 </style>
 </head>
 <body>
@@ -753,7 +788,7 @@ const MK_RX=[ // book market name -> our key (combos first)
 /* ---------------- state ---------------- */
 // Dec 12 2026 (stats review): every logged pick carries this build (field "bv"), so the record can be split by the
 // version of the board that made it. Bump it with sw.js whenever how picks are chosen or rated changes.
-const SB_BUILD='2026-12-12-stats1';
+const SB_BUILD='2026-12-13-mo1';
 const CAL_START='2026-12-13';   // picks logged before this used the old raw "board said" chance (no calibration)
 // 95% range for a hit rate (Wilson), and a version that treats picks from the same game as one cluster: two props in
 // one game tend to hit or miss together, so they count as less than two independent picks.
@@ -2151,5 +2186,98 @@ addEventListener('hashchange',()=>setTimeout(pgN,0)); setInterval(pgN,2000); set
 document.getElementById('hb').onclick=()=>document.body.classList.add('drawer');
 document.getElementById('scrim').onclick=()=>document.body.classList.remove('drawer');
 document.querySelectorAll('#side a').forEach(a=>a.addEventListener('click',()=>document.body.classList.remove('drawer')));
-</script></body>
+</script><script>
+window.__MO_CFG={
+  keys:['data-k','data-gs'],
+  page:()=>{ const x=document.querySelector('section[data-page]:not([hidden])'); return x?x.id:''; },
+  root:'section[data-page]',
+  card:'.nx-row,.nx-g',
+  score:'.nx-gt b.mono,.lvv b',
+  enter:'.nx-row,.nx-g',
+  pct:'.nx-ch',
+  fill:'.lvb i',
+  seq:['.nx-l10'],
+  tween:[{sel:'.lvb i',props:['width']}],
+  status:[{sel:'.lvt',good:/ ok /,bad:/ no /}],
+  flip:[{list:'.nx-list',item:'.nx-row'}],
+  skel:'.board.empty,#recordOut .empty,#slateOut .empty'
+};
+/* Dec 13 2026 (Kyle: "do them all"): motion layer, shared by the Game Center and the Streak Board.
+   Watches the page for re-renders and animates only what changed: scores roll and their card flashes, new cards ease in,
+   % numbers count up and bars fill the first time they appear, live bars and markers glide to new values, cover / hit
+   status flips, new ticker panels slide in, sorted rows glide to their new spots, "Loading…" turns into a shimmer.
+   Nothing replays on a refresh that changed nothing. Off when the device asks for reduced motion. */
+(function(){
+  const C=window.__MO_CFG; if(!C||!window.MutationObserver) return;
+  const RM=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const KEYS=C.keys, KSEL=KEYS.map(a=>'['+a+']').join(',');
+  const keyOf=el=>{ const e=el.closest(KSEL)||el.querySelector(KSEL); if(!e) return null; for(const a of KEYS){ const v=e.getAttribute(a); if(v) return a+'='+v; } return null; };
+  const keyed=(sel,root)=>{ const out=[], cnt=new Map(); (root||document).querySelectorAll(sel).forEach(el=>{ const k=keyOf(el); if(!k) return; const n=cnt.get(k)||0; cnt.set(k,n+1); out.push([k+'#'+sel+'#'+n,el]); }); return out; };
+  const P={win:0,anim:new WeakSet(),sc:new Map(),st:new Map(),tw:new Map(),pos:new Map(),ord:new Map(),seen:new Set(),tk:null,page:undefined,init:false};
+  const num=s=>{ const t=String(s).trim(); return /^-?\d+(\.\d+)?$/.test(t)?+t:null; };
+  const restart=(el,cls)=>{ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  const later=(el,cls,ms)=>setTimeout(()=>el.classList.remove(cls),ms);
+  const teamCol=el=>{ const row=el.parentElement; const c=row&&row.querySelector('[style*="color"],[style*="background"]'); if(!c) return ''; const s=c.style.color||c.style.backgroundColor||c.style.background||''; return /^(#|rgb)/.test(s)?s:''; };
+  function roll(el,from,to){
+    if(el.childElementCount||el.closest('.mo-od')) return;
+    const fs=getComputedStyle(el); const lh=fs.lineHeight==='normal'?'1.15em':fs.lineHeight;
+    el.innerHTML=`<span class="mo-od" style="--lh:${lh}"><span>${from}</span><span>${to}</span></span>`;
+    setTimeout(()=>{ if(el.querySelector('.mo-od')) el.textContent=String(to); },760);
+    const card=C.card&&el.closest(C.card); if(card){ const col=teamCol(el); if(col) card.style.setProperty('--mo-c',col); restart(card,'mo-flash'); later(card,'mo-flash',1700); }
+  }
+  function countUp(el){
+    if(el.childElementCount) return; const m=/^(\D*?)(\d{1,3})(%?)$/.exec(el.textContent.trim()); if(!m) return;
+    const to=+m[2], pre=m[1], suf=m[3], t0=performance.now(), D=650; el.classList.add('mo-cu'); el.textContent=pre+'0'+suf;
+    const step=t=>{ const k=Math.min(1,(t-t0)/D), e=1-Math.pow(1-k,3); el.textContent=pre+Math.round(to*e)+suf; if(k<1) requestAnimationFrame(step); else el.classList.remove('mo-cu'); };
+    requestAnimationFrame(step);
+  }
+  function enter(els){
+    let i=0; for(const el of els){ el.style.setProperty('--mo-d',(Math.min(i,18)*32)+'ms'); restart(el,'mo-in'); later(el,'mo-in',1400); i++;
+      if(C.pct) el.querySelectorAll(C.pct).forEach(countUp);
+      if(C.fill) el.querySelectorAll(C.fill).forEach((b,j)=>{ b.style.setProperty('--mo-d',(Math.min(i,18)*32+j*20)+'ms'); restart(b,'mo-fill'); later(b,'mo-fill',1500); });
+      if(C.seq) for(const q of C.seq) el.querySelectorAll(q).forEach(w=>[...w.children].forEach((c,j)=>{ c.style.setProperty('--mo-d',(Math.min(i,18)*32+j*45)+'ms'); restart(c,'mo-pop'); later(c,'mo-pop',1600); }));
+    }
+  }
+  function scan(){
+    const rm=RM(), first=!P.init; P.init=true;
+    const page=C.page?C.page():''; const pageChg=P.page!==undefined&&page!==P.page; P.page=page;
+    // loading text → shimmer
+    if(C.skel) document.querySelectorAll(C.skel).forEach(el=>{ const on=/^\s*Loading/i.test(el.textContent||'')&&!el.querySelector('img,svg,table'); el.classList.toggle('mo-skel',on); });
+    // page transition + cards easing in
+    if(C.root&&pageChg&&!rm) document.querySelectorAll(C.root).forEach(r=>{ if(r.hidden) return; restart(r,'mo-page'); later(r,'mo-page',600); });
+    if(pageChg){ P.win=Date.now()+1600; P.anim=new WeakSet(); P.seen.clear(); }
+    if(C.enter){ const now=[], fresh=[], inWin=Date.now()<P.win;
+      document.querySelectorAll(C.enter).forEach(el=>{ if(el.closest('[hidden]')) return; const k=keyOf(el)||null; const kk=k?k+'@'+el.className.split(' ')[0]:null; now.push(kk);
+        if((inWin&&!P.anim.has(el))||(kk&&!P.seen.has(kk)&&!first)){ fresh.push(el); P.anim.add(el); } });
+      now.forEach(k=>k&&P.seen.add(k));
+      if(!rm&&fresh.length&&fresh.length<200) enter(fresh); }
+    // scores
+    if(C.score) for(const [k,el] of keyed(C.score)){ if(el.closest('.mo-od')) continue; const v=el.textContent.trim(), pv=P.sc.get(k); P.sc.set(k,v);
+      if(!rm&&pv!=null&&pv!==v&&!pageChg){ const a=num(pv), b=num(v); if(a!=null&&b!=null&&b>a) roll(el,pv,v); } }
+    // glide: bars / markers to new values
+    if(C.tween) for(const t of C.tween) for(const [k,el] of keyed(t.sel)){ for(const pr of t.props){ const kk=k+'.'+pr, v=el.style[pr], pv=P.tw.get(kk); P.tw.set(kk,v);
+      if(!rm&&pv&&v&&pv!==v&&!pageChg){ el.style.transition='none'; el.style[pr]=pv; void el.offsetWidth; el.style.transition=pr+' .75s cubic-bezier(.2,.7,.2,1)'; el.style[pr]=v; setTimeout(()=>{ el.style.transition=''; },900); } } }
+    // status flips
+    if(C.status) for(const s of C.status) for(const [k,el] of keyed(s.sel)){ const c=' '+el.className+' ', g=s.good.test(c), b=s.bad.test(c), sig=g?'g':b?'b':'n', pv=P.st.get(k); P.st.set(k,sig);
+      if(!rm&&pv&&pv!==sig&&sig!=='n'&&!pageChg){ restart(el,'mo-flip'); el.classList.add(sig==='g'?'mo-fg':'mo-fb'); setTimeout(()=>el.classList.remove('mo-flip','mo-fg','mo-fb'),1300);
+        const card=C.card&&el.closest(C.card); if(card&&s.card!==false){ card.style.setProperty('--mo-c',sig==='g'?'var(--good)':'var(--bad)'); restart(card,'mo-flash'); later(card,'mo-flash',1700); } } }
+    // ticker: new panels slide in
+    if(C.ticker){ const items=keyed(C.ticker), ks=new Set(items.map(([k])=>k));
+      if(P.tk&&!rm) for(const [k,el] of items) if(!P.tk.has(k)){ restart(el,'mo-tkin'); later(el,'mo-tkin',900); }
+      P.tk=ks; }
+    // sorted lists: rows glide to their new spots (FLIP)
+    if(C.flip) for(const f of C.flip) document.querySelectorAll(f.list).forEach((list,li)=>{ const lt=list.getBoundingClientRect().top, rows=keyed(f.item,list), ord=rows.map(([k])=>k).join(','), lk=f.list+li, po=P.ord.get(lk);
+      const moved=po!=null&&po!==ord&&!pageChg&&!rm;
+      for(const [k,el] of rows){ const y=el.getBoundingClientRect().top-lt, py=P.pos.get(k);
+        if(moved&&py!=null&&Math.abs(py-y)>2&&Math.abs(py-y)<4000){ el.style.transition='none'; el.style.transform=`translateY(${py-y}px)`; void el.offsetWidth; el.style.transition='transform .5s cubic-bezier(.2,.7,.2,1)'; el.style.transform=''; setTimeout(()=>{ el.style.transition=''; },650); }
+        P.pos.set(k,y); }
+      P.ord.set(lk,ord); });
+  }
+  let q=0; const mo=new MutationObserver(rs=>{ if(q) return; if(rs.every(r=>r.target.classList&&r.target.classList.contains('mo-cu'))) return; q=requestAnimationFrame(()=>{ q=0; try{ scan(); }catch(e){} mo.takeRecords(); }); });
+  const start=()=>{ mo.observe(document.body,{childList:true,subtree:true}); scan(); };
+  if(document.body) start(); else document.addEventListener('DOMContentLoaded',start);
+})();
+
+</script>
+</body>
 </html>
