@@ -334,6 +334,10 @@ footer{margin-top:28px;border-top:1px solid var(--line);background:var(--panel);
 footer p{margin:4px 0}
 .err{background:var(--bad-soft);color:var(--bad);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:10px}
 @media (prefers-reduced-motion: reduce){ .ticker .track{transform:none!important} }
+/* bet logging */
+.lbet{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.lbet input{width:90px;font:inherit;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit}
+.lbet small{flex-basis:100%;color:var(--muted)}
 /* On Fire mode */
 @keyframes flick{0%,100%{box-shadow:inset 3px 0 0 #ff6a00,0 0 0 rgba(255,106,0,0)}50%{box-shadow:inset 3px 0 0 #ffb300,0 0 16px rgba(255,120,0,.35)}}
 .br.fire{animation:flick 1.6s ease-in-out infinite;background:linear-gradient(90deg,rgba(255,106,0,.09),transparent 55%)}
@@ -1104,8 +1108,33 @@ function detail(p){
     </div>
     ${p.rungs&&p.rungs.length>1?ladder(p):''}
     <div class="why">${why.join(' · ')}. ${p.book?`Line from ${esc(p.book)}.`:'Est. line, not a sportsbook line: check your book before you play it.'}</div>
+    ${logBetH(p)}
   </div>`;
 }
+/* Dec 12 2026: log a real bet on this prop straight into the Game Center's "My bets" (same site, same storage) */
+function logBetH(p){
+  if(p.game.state==='post') return '';
+  const pr=priceOf(p), k=esc(p.lg+'|'+p.pid+'|'+p.m.k+'|'+p.side);
+  return `<div class="lbet" data-lbk="${k}"><b>🧾 Log a bet</b> <input type="text" inputmode="text" data-lb="odds" value="${pr!=null?(pr>0?'+':'')+Math.round(pr):''}" placeholder="-110 or 62c" aria-label="Odds">
+    <input type="text" inputmode="decimal" data-lb="stake" placeholder="$ stake" aria-label="Stake"><button class="btn" type="button" data-lbsave="${k}">Save</button>
+    <small>Goes to My bets on the Game Center. Mark it won or lost there.</small></div>`;
+}
+function lbOdds(txt){ const s=String(txt||'').trim().toLowerCase(), m=/^(\d{1,2}(?:\.\d+)?)\s*(c|¢)$/.exec(s);
+  if(m){ const q=+m[1]/100; return q>0&&q<1?(q>=.5?Math.round(-100*q/(1-q)):Math.round(100*(1-q)/q)):null; }
+  const v=parseFloat(s.replace(/[^0-9+\-.]/g,'')); return isNaN(v)?null:Math.abs(v)>=100?Math.round(v):v>1&&v<30?(v>=2?Math.round((v-1)*100):Math.round(-100/(v-1))):null; }
+// typing in the log box must not open/close the prop row underneath it
+['keydown','keyup','click'].forEach(ev=>document.addEventListener(ev,e=>{ if(e.target.closest&&e.target.closest('.lbet')&&!(ev==='click'&&e.target.closest('[data-lbsave]'))) e.stopPropagation(); },true));
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-lbsave]'); if(!t) return; e.stopPropagation();
+  const box=t.closest('.lbet'), odds=lbOdds(box.querySelector('[data-lb="odds"]').value), stake=parseFloat(box.querySelector('[data-lb="stake"]').value);
+  if(odds==null||!(stake>0)){ alert('Enter the odds you got (-110, +150 or 62c) and a stake.'); return; }
+  const p=S.props.find(x=>(x.lg+'|'+x.pid+'|'+x.m.k+'|'+x.side)===t.dataset.lbsave); if(!p) return;
+  let B=[]; try{ B=JSON.parse(localStorage.getItem('mgc_bets')||'[]')||[]; }catch(_){}
+  B.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),kind:'prop',src:'prop',manual:true,lg:p.lg,
+    t:p.game.date?+new Date(p.game.date):null,away:p.game.away&&p.game.away.abbr,home:p.game.home&&p.game.home.abbr,
+    desc:`${p.name} ${p.side==='over'?'over':'under'} ${p.line} ${p.m.lb}`,odds,stake:Math.round(stake*100)/100,where:p.book==='Kalshi'?'Kalshi':'Other',note:`${p.streak} straight · model ${Math.round(p.p*100)}%`});
+  try{ localStorage.setItem('mgc_bets',JSON.stringify(B)); t.textContent='Logged ✓'; t.disabled=true; }catch(_){ alert('Could not save on this device.'); }
+},true);
 function ladder(p){
   const rows=p.rungs.map(r=>{ const hit=v=>p.side==='over'?v>r.line:v<r.line; const l10=p.vals.slice(-10), h10=l10.filter(hit).length, hs=p.vals.filter(hit).length;
     const pr=p.side==='over'?r.over:r.under, imp=amToProb(pr);
