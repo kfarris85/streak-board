@@ -279,9 +279,9 @@ section{padding:18px 0 6px}
 .g{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .g{cursor:pointer} .g:hover{border-color:var(--accent)}
 .g .tapn{font:600 11.5px var(--f-body);color:var(--accent)}
-.upbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:6px;justify-content:center;align-items:center;
-  padding:10px max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
-  background:var(--accent);box-shadow:0 -4px 16px rgba(0,0,0,.2)}
+.upbar{position:fixed;left:0;right:0;top:0;z-index:60;display:flex;gap:6px;justify-content:center;align-items:center;   /* Dec 13 2026: moved to the top; the phone tab bar covered it */
+  padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));
+  background:var(--accent);box-shadow:0 4px 16px rgba(0,0,0,.3)}
 .upbar #upgo{flex:1;max-width:520px;border:0;background:none;color:#fff;font:700 15px var(--f-body);padding:6px;cursor:pointer}
 .upbar #upx{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:6px;width:32px;height:32px;cursor:pointer}
 .gsheet{position:fixed;inset:0;z-index:50;background:rgba(10,12,16,.55);display:flex;align-items:flex-end;justify-content:center}
