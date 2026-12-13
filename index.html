@@ -594,6 +594,23 @@ const MK_RX=[ // book market name -> our key (combos first)
 ];
 
 /* ---------------- state ---------------- */
+// Dec 12 2026 (stats review): every logged pick carries this build (field "bv"), so the record can be split by the
+// version of the board that made it. Bump it with sw.js whenever how picks are chosen or rated changes.
+const SB_BUILD='2026-12-12-stats1';
+const CAL_START='2026-12-13';   // picks logged before this used the old raw "board said" chance (no calibration)
+// 95% range for a hit rate (Wilson), and a version that treats picks from the same game as one cluster: two props in
+// one game tend to hit or miss together, so they count as less than two independent picks.
+function wilson(h,n,z=1.96){ if(!n) return null; const p=h/n, d=1+z*z/n, c=p+z*z/(2*n), w=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n)); return [(c-w)/d,(c+w)/d]; }
+function clusterCI(a){ const n=a.length; if(!n) return null; const h=a.filter(p=>p.res==='hit').length, p=h/n, G=new Map();
+  for(const x of a){ const k=x.lg+'|'+x.gid; const g=G.get(k)||{h:0,n:0}; g.h+=x.res==='hit'?1:0; g.n++; G.set(k,g); }
+  const v=[...G.values()].reduce((t,g)=>t+(g.h-p*g.n)**2,0)/(n*n)*(G.size>1?G.size/(G.size-1):1), se=Math.sqrt(v);
+  return {lo:Math.max(0,p-1.96*se),hi:Math.min(1,p+1.96*se),games:G.size}; }
+// Kalshi's standard taker fee per $1 contract: 0.07 x P x (1-P) (fee schedule, multiplier 1; rounded up per order, and
+// some series use a different multiplier, so this is an estimate). Resting (maker) orders pay a quarter of that.
+const kFee=P=>.07*P*(1-P);
+// live streak record from data/track.json, so warnings show their own sample size instead of a fixed claim
+function streakRec(side,minS){ const a=((S.track&&S.track.picks)||[]).filter(p=>(p.res==='hit'||p.res==='miss')&&p.side===side&&p.streak>=minS); const h=a.filter(p=>p.res==='hit').length; return {h,n:a.length,r:a.length?h/a.length:null}; }
+const recTxt=(x,lab)=>x.n?`${lab}: ${x.h}-${x.n-x.h} (${Math.round(100*x.r)}%) in the track record${x.n<30?', too few to trust yet':''}`:`${lab}: none graded yet`;
 const S={
   lg:store.get('lg')||'all', noChalk:store.get('noChalk')!=='0', mAgree:store.get('mAgree')==='1', side:store.get('side')||'both', mkt:'', hit:+(store.get('hit')||70), stk:+(store.get('stk')||3), q:'',
   view:store.get('view')||'list', open:null, shown:25, slLg:store.get('slLg')||'all',
@@ -888,13 +905,16 @@ function fitCal(T){
   // cross-validation (Brier). On Dec 5-11 every input made out-of-sample predictions worse, so it picked Infinity:
   // the chance is just the side's real hit rate. The weights grow on their own if the record starts backing an input.
   const G=((T&&T.picks)||[]).filter(x=>(x.res==='hit'||x.res==='miss')&&(x.pr??x.ps??x.p)!=null&&x.rs!=null&&x.r10!=null&&x.r5!=null&&x.streak!=null)
-    .map(x=>({c:x.pr??x.ps??x.p,rs:x.rs,r10:x.r10,r5:x.r5,streak:x.streak,y:x.res==='hit'?1:0,side:x.side,mp:x.mp,price:x.price}));
+    .map(x=>({c:x.pr??x.ps??x.p,rs:x.rs,r10:x.r10,r5:x.r5,streak:x.streak,y:x.res==='hit'?1:0,side:x.side,mp:x.mp,price:x.price,d:x.d}));
+  // Dec 12 2026 (stats review): cross-validation folds are whole days, not every 5th pick. Same-day props (same games,
+  // same players) in both the fit and the test made inputs look more predictive than they are.
+  const days=[...new Set(G.map(x=>x.d))].sort(), fold=new Map(days.map((d,i)=>[d,i%5])); for(const x of G) x.f=fold.get(x.d);
   if(G.length<40) return null;
   const all=G.reduce((a,x)=>a+x.y,0)/G.length, out={n:G.length,all};
   for(const side of ['over','under']){
     const S2=G.filter(x=>x.side===side), n=S2.length; if(n<20){ out[side]={m:{a:all,mu:[0,0,0,0,0],sd:[1,1,1,1,1],b:[0,0,0,0,0]},n,hit:all,said:.65,lam:Infinity}; continue; }
     let best=Infinity, be=Infinity;
-    for(const lam of CAL_LAMS){ let e=0; for(let f=0;f<5;f++){ const tr=S2.filter((_,i)=>i%5!==f), te=S2.filter((_,i)=>i%5===f); if(!te.length||tr.length<10) continue; const m=ridge(tr,lam); for(const x of te) e+=(ridgeP(m,x)-x.y)**2; }
+    for(const lam of CAL_LAMS){ let e=0; for(let f=0;f<5;f++){ const tr=S2.filter(x=>x.f!==f), te=S2.filter(x=>x.f===f); if(!te.length||tr.length<10) continue; const m=ridge(tr,lam); for(const x of te) e+=(ridgeP(m,x)-x.y)**2; }
       if(e<be-1e-9){ be=e; best=lam; } }
     const m=ridge(S2,best), ym=S2.reduce((a,x)=>a+x.y,0)/n; m.a=(n*ym+CAL_PRIOR_BASE*all)/(n+CAL_PRIOR_BASE);   // base shrunk toward all picks
     out[side]={m,n,hit:ym,said:S2.reduce((a,x)=>a+x.c,0)/n,lam:best,w:m.b.map((v,j)=>({f:CAL_F[j],per_sd:+v.toFixed(3)}))};
@@ -920,7 +940,7 @@ async function loadCal(){
 }
 // long over streaks have hit less than their price (Dec 5-11: 6+ straight overs 50%, 8+ 45%; unders held ~70%)
 const STREAK_WARN=6;
-const streakWarn=p=>p.side==='over'&&p.streak>=STREAK_WARN?`<span class="tag sw" title="Overs on ${STREAK_WARN}+ game streaks have hit about 50% in the track record, well under what the streak and the price suggest">⚠️ streak priced in</span>`:'';
+const streakWarn=p=>p.side==='over'&&p.streak>=STREAK_WARN?`<span class="tag sw" title="${esc(recTxt(streakRec('over',STREAK_WARN),`Overs on ${STREAK_WARN}+ game streaks`))}. Long over streaks tend to be priced in already.">⚠️ streak priced in</span>`:'';
 // Fair odds lean on the market. Dec 11 2026 check of 95 graded Kalshi-priced picks: hit 54.7%, the streak-only
 // estimate said 72.9%, Kalshi's prices said 61.0%, and bigger "edges" did no better. So fair = market + 25% of the
 // streak signal's difference, not the raw hit rate. Revisit once the track record has a few hundred priced picks.
@@ -1224,7 +1244,7 @@ function heatersH(key){
   const seen=new Set(), H=S.props.filter(p=>(S.gameF?p.lg+'|'+p.game.id===S.gameF:(S.lg==='all'?inAll(p):p.lg===S.lg))&&onFire(p))
     .sort((a,b)=>(!!(b.model&&b.model.agree))-(!!(a.model&&a.model.agree))||b.streak-a.streak||b.r10-a.r10).filter(p=>{ const k=p.lg+p.pid; if(seen.has(k)) return false; seen.add(k); return true; }).slice(0,10);
   if(!H.length) return '';
-  return `<div class="heat"><div class="heat-h"><b>🔥 Heaters</b><small>unders on ${FIRE_N}+ straight (long over streaks have hit ~45%) · ${H.length} on the board</small></div><div class="heat-r">${H.map(p=>
+  return `<div class="heat"><div class="heat-h"><b>🔥 Heaters</b><small>unders on ${FIRE_N}+ straight · ${esc(recTxt(streakRec('under',FIRE_N),'record'))} · ${esc(recTxt(streakRec('over',FIRE_N),`overs on ${FIRE_N}+`))} · ${H.length} on the board</small></div><div class="heat-r">${H.map(p=>
     `<button class="heat-c" type="button" data-heat="${esc(key(p))}" data-hn="${esc(p.name)}"><b>${esc(p.name)}</b><span>${p.side==='over'?'o':'u'}${p.line} ${esc(p.m.lb)}</span><em>🔥 ${p.streak} straight · ${pct(p.r10)} L10${p.model&&p.model.agree?' · ✓ model':''}</em></button>`).join('')}</div></div>`;
 }
 function renderBoard(){
@@ -1566,6 +1586,9 @@ function renderRecord(){
   const H=a=>a.filter(p=>p.res==='hit').length;
   const prob=o=>o==null?null:o<0?-o/(-o+100):100/(o+100);
   const units=a=>a.reduce((t,p)=>p.price==null?t:t+(p.res==='hit'?(p.price>0?p.price/100:100/-p.price):-1),0);
+  // after Kalshi's taker fee: 1u buys 1/P contracts, each pays 1 on a hit and costs the fee either way
+  const unitsF=a=>a.reduce((t,p)=>{ if(p.price==null) return t; const P=prob(p.price), f=kFee(P); return t+(p.res==='hit'?(1-P-f)/P:-(P+f)/P); },0);
+  const rngS=(a)=>{ const c=clusterCI(a); return c?`${Math.round(100*c.lo)}–${Math.round(100*c.hi)}%`:'—'; };
   const priced=D.filter(p=>p.price!=null);
   const pctS=(h,n)=>n?Math.round(100*h/n)+'%':'—';
   // Headline = picks on a real Kalshi line (the only ones you could bet). Est.-line picks use a line the board set
@@ -1575,18 +1598,22 @@ function renderRecord(){
     <div class="tile"><b>${H(priced)}-${priced.length-H(priced)}</b><span>on Kalshi lines</span></div>
     <div class="tile"><b>${pctS(H(priced),priced.length)}</b><span>hit · Kalshi ${mkt(priced)}</span></div>
     <div class="tile"><b>${priced.length?Math.round(100*priced.reduce((t,p)=>t+(p.p||0),0)/priced.length)+'%':'—'}</b><span>board said</span></div>
-    <div class="tile"><b>${priced.length?(units(priced)>=0?'+':'')+units(priced).toFixed(1)+'u':'—'}</b><span>units (1u each)</span></div></div>
-    <p class="sub" style="margin:0 0 10px;color:var(--muted);font-size:12px">Est.-line picks (no market price): ${H(est)}-${est.length-H(est)} · ${pctS(H(est),est.length)}. Not counted above. Picks logged before Dec 12 used the old streak-only "board said" %.</p>`;
+    <div class="tile"><b>${priced.length?(unitsF(priced)>=0?'+':'')+unitsF(priced).toFixed(1)+'u':'—'}</b><span>units, after fees</span></div></div>
+    <p class="sub" style="margin:0 0 10px;color:var(--muted);font-size:12px">${priced.length?`95% range for the true hit rate: <b>${rngS(priced)}</b> (${priced.length} picks in ${clusterCI(priced).games} games; props from the same game count as less than separate picks). ${(()=>{ const c=clusterCI(priced), m=priced.reduce((t,p)=>t+prob(p.price),0)/priced.length; return c.lo>m?'Above Kalshi’s price even at the low end.':c.hi<m?'Below Kalshi’s price even at the high end: losing.':'Kalshi’s price is inside that range, so no edge either way is shown yet.'; })()} `:''}Units: ${priced.length?(units(priced)>=0?'+':'')+units(priced).toFixed(1)+'u':'—'} before fees; fees use Kalshi’s standard taker fee (0.07 × price × (1 − price) per contract). Est.-line picks (no market price): ${H(est)}-${est.length-H(est)} · ${pctS(H(est),est.length)}. Not counted above.</p>`;
   const table=(title,groups)=>{ const rows=groups.filter(([,a])=>a.length);
     if(!rows.length) return '';
     return `<div class="rbox"><h4>${title}</h4><table class="rt">${rows.map(([l,a])=>{ const h=H(a), r=h/a.length, m=a.reduce((t,p)=>t+(p.p||0),0)/a.length;
-      return `<tr><td>${esc(l)}<div class="rbar${r<.5?' lo':''}"><i style="width:${Math.round(r*100)}%"></i></div></td><td class="n">${h}-${a.length-h} · ${pctS(h,a.length)}</td><td class="c">model ${Math.round(m*100)}%</td></tr>`; }).join('')}</table></div>`; };
+      const ci=wilson(h,a.length), few=a.length<30;
+      return `<tr${few?' style="opacity:.6"':''}><td>${esc(l)}<div class="rbar${r<.5?' lo':''}"><i style="width:${Math.round(r*100)}%"></i></div></td><td class="n">${h}-${a.length-h} · ${pctS(h,a.length)}<small style="display:block;color:var(--muted)">${ci?Math.round(100*ci[0])+'–'+Math.round(100*ci[1])+'%':''}${few?' · too few':''}</small></td><td class="c">model ${Math.round(m*100)}%</td></tr>`; }).join('')}</table><p class="note" style="margin:4px 0 0">Small number = 95% range. Faded rows have under 30 picks.</p></div>`; };
   const by=(f,order)=>{ const m=new Map(); for(const p of D){ const k=f(p); if(k==null) continue; if(!m.has(k)) m.set(k,[]); m.get(k).push(p); }
     const ks=[...m.keys()]; if(order) ks.sort((a,b)=>order.indexOf(a)-order.indexOf(b)); else ks.sort((a,b)=>m.get(b).length-m.get(a).length); return ks.map(k=>[k,m.get(k)]); };
   const rk=p=>(p.ranks&&(p.ranks[p.lg]||p.ranks.all))||99;
   const stB=p=>p.streak>=8?'8+ straight':p.streak>=6?'6-7 straight':p.streak>=4?'4-5 straight':'3 straight';
   const prB=p=>{ const q=prob(p.price!=null?p.price:p.fair); return q==null?null:q>=.667?'-200 or shorter':q>=.565?'-130 to -199':q>=.5?'-100 to -129':'plus money'; };
   let h=tiles+marketTestHTML()+'<div class="rgrid">';
+  // Dec 12 2026: results by the board version that made the pick (chance calibration started Dec 13 logs)
+  const verOf=p=>p.bv?p.bv:(p.logged||'')<CAL_START?'Before calibration (to Dec 12)':'Calibrated, unstamped';
+  h+=table('By board version',by(verOf));
   h+=table('By league',by(p=>LGS[p.lg]?LGS[p.lg].label:p.lg,['NBA','NFL','NHL','MLB','CFB','CBB']));
   h+=table('By board rank',by(p=>rk(p)<=5?'Top 5':rk(p)<=10?'6-10':'11-25',['Top 5','6-10','11-25']));
   h+=table('Over / under',by(p=>p.side==='over'?'Overs':'Unders',['Overs','Unders']));

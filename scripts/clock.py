@@ -77,6 +77,45 @@ def dispatch(wf, extra, now):
     print(f"{now:%H:%M:%S} UTC  start {wf}: FAILED after 3 tries", flush=True)
     return False
 
+# ---- heartbeat (Dec 12 2026 stats review) ----
+# A dead Clock can't report itself, and the 30-min restart rides the same GitHub scheduler that ran 7-9 h late on
+# Dec 7-8. So each Clock watches the OTHER repo's Clock and this repo's Live Lines (dashboard only), every 30 min,
+# and sends one phone alert per problem per Clock run. Both repos are public, so the read needs no extra token.
+NTFY = "https://ntfy.sh/kfarris-models-47a9150568a2"
+OTHER = {"kfarris85/dashboard": "kfarris85/streak-board", "kfarris85/streak-board": "kfarris85/dashboard"}.get(REPO)
+alerted = set()
+
+def latest_run(repo, wf):
+    r = subprocess.run(["gh", "api", f"repos/{repo}/actions/workflows/{wf}/runs?per_page=1",
+                        "-q", ".workflow_runs[0] | [.status, .conclusion, .created_at, .updated_at] | @tsv"], capture_output=True, text=True)
+    if r.returncode != 0 or not r.stdout.strip():
+        return None
+    st, concl, created, updated = (r.stdout.strip().split("\t") + ["", "", "", ""])[:4]
+    parse = lambda x: dt.datetime.fromisoformat(x.replace("Z", "+00:00")) if x else None
+    return dict(status=st, concl=concl, created=parse(created), updated=parse(updated))
+
+def alert(key, title, body):
+    if key in alerted or DRY:
+        return
+    alerted.add(key)
+    subprocess.run(["curl", "-s", "-m", "20", "-H", f"Title: {title}", "-H", "Priority: high", "-H", "Tags: warning", "-d", body, NTFY],
+                   capture_output=True)
+    print(f"heartbeat alert: {title}", flush=True)
+
+def heartbeat(now):
+    if OTHER:
+        r = latest_run(OTHER, "clock.yml")
+        # a healthy Clock is always in progress, or its last run ended in the last few minutes (hand-off)
+        if r and r["status"] != "in_progress" and r["updated"] and now - r["updated"] > dt.timedelta(minutes=40):
+            alert("other_clock", f"{OTHER.split('/')[1]} Clock is not running",
+                  f"Last Clock run ended {int((now - r['updated']).total_seconds() // 60)} min ago ({r['concl'] or r['status']}). "
+                  f"Its jobs won't start until it does. Restart: https://github.com/{OTHER}/actions/workflows/clock.yml (Run workflow).")
+    if REPO == "kfarris85/dashboard":
+        r = latest_run(REPO, "live.yml")
+        if r and r["created"] and now - r["created"] > dt.timedelta(minutes=45):
+            alert("live", "Live Lines hasn't started in 45+ min",
+                  f"Last run started {int((now - r['created']).total_seconds() // 60)} min ago. Lines, injuries and the job status file are going stale.")
+
 def main():
     start = dt.datetime.fromisoformat(DRY).replace(tzinfo=dt.timezone.utc) if DRY else dt.datetime.now(dt.timezone.utc)
     end = start + dt.timedelta(minutes=MINUTES); fired = set(); fails = 0
@@ -104,6 +143,11 @@ def main():
                     fired.add(k)
                     if not dispatch(wf, extra, slot): fails += 1
             last = slot; slot += dt.timedelta(minutes=1)
+        if not DRY and now_slot.minute in (12, 42):
+            try:
+                heartbeat(now_slot)
+            except Exception as e:   # the heartbeat must never stop the Clock
+                print(f"heartbeat check failed: {e}", flush=True)
         if DRY: t += dt.timedelta(minutes=1)
         else:
             time.sleep(max(1.0, 60 - dt.datetime.now(dt.timezone.utc).second + 0.5))   # wake just after each minute
