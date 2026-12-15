@@ -15,12 +15,31 @@ permissions:
   actions: write
   contents: read
 
+# Dec 14 2026: the 30-minute schedule used to queue behind the running Clock in the "clock" group, and GitHub cancels
+# an older waiting run when a newer one arrives, so the run list filled with grey "cancelled" entries. Now a scheduled
+# run is a quick check in its own group: it starts a Clock only when none is running or waiting, then ends.
 concurrency:
-  group: clock
+  group: ${{ github.event_name == 'schedule' && format('clock-check-{0}', github.run_id) || 'clock' }}
   cancel-in-progress: false
 
 jobs:
+  check:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Start a Clock only if none is running or waiting
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh run list -R "${{ github.repository }}" --workflow clock.yml -L 20 --json databaseId,event,status \
+                -q '[.[] | select(.event != "schedule" and (.status == "in_progress" or .status == "queued" or .status == "pending" or .status == "waiting"))] | length')
+          if [ "${n:-0}" -gt 0 ]; then echo "a Clock is already running or waiting ($n) - nothing to do"; exit 0; fi
+          echo "no Clock running - starting one"
+          gh workflow run clock.yml -R "${{ github.repository }}" --ref "${{ github.ref_name }}"
+
   clock:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
