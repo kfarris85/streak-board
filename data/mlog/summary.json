@@ -1,12 +1,12 @@
 {
- "updated": "2026-12-19T16:30:44+00:00",
+ "updated": "2026-12-20T16:30:39+00:00",
  "since": "2026-12-12",
  "leagues": {
   "nba": {
-   "n": 2688,
-   "model_ll": 0.6759,
-   "market_ll": 0.6732,
-   "over_rate": 0.498,
+   "n": 2874,
+   "model_ll": 0.6748,
+   "market_ll": 0.6723,
+   "over_rate": 0.497,
    "best_w": 0.1,
    "edge5": {
     "n": 208,
@@ -20,10 +20,10 @@
    }
   },
   "nfl": {
-   "n": 383,
-   "model_ll": 0.7131,
-   "market_ll": 0.6806,
-   "over_rate": 0.58,
+   "n": 431,
+   "model_ll": 0.7128,
+   "market_ll": 0.684,
+   "over_rate": 0.589,
    "best_w": 0,
    "edge5": {
     "n": 118,
@@ -37,10 +37,10 @@
    }
   },
   "all": {
-   "n": 3071,
-   "model_ll": 0.6805,
-   "market_ll": 0.6741,
-   "over_rate": 0.508,
+   "n": 3305,
+   "model_ll": 0.6797,
+   "market_ll": 0.6738,
+   "over_rate": 0.509,
    "best_w": 0,
    "edge5": {
     "n": 326,
