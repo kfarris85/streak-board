@@ -1916,7 +1916,6 @@ function nxSide(){
     +`<div class="nx-grp">Sports</div><div id="nxSports"></div>`
     +`<details class="nx-rs"${location.hash==='#record'?' open':''}><summary>Record &amp; calibration${NXI.chev}</summary>${a('record','value','Track record')}</details>`
     +`<div class="nx-seg" role="group" aria-label="Theme">${[['dark','Dark'],['light','Light'],['auto','Auto']].map(([v,l])=>`<button type="button" data-nxtheme="${v}" aria-pressed="${th===v}">${l}</button>`).join('')}</div>`
-    +`<a class="nx-link" href="classic.html" style="display:block">Old design (saved copy)</a>`
     +`<div class="foot"><div id="upd2"></div>Stats only · not betting advice</div>`;
   const bb=document.createElement('nav'); bb.className='nxbb'; bb.id='nxbb'; bb.setAttribute('aria-label','Main');
   bb.innerHTML=`<a href="#board" data-nav="board">${NXI.board}Board</a><a href="#slate" data-nav="slate">${NXI.slate}Slate</a><a href="#picks" data-nav="picks">${NXI.picks}My Picks</a><a href="${GC_URL}">${NXI.gc}Game Center</a><button type="button" data-nxmenu="1">${NXI.menu}Menu</button>`;
