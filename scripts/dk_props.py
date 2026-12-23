@@ -30,9 +30,9 @@ TYPES = {
     "nfl": {"total passing yards": "pass_yds", "total pass completions": "cmp", "total passing touchdowns": "pass_td",
             "total rushing yards": "rush_yds", "total receptions": "rec", "total receiving yards": "rec_yds",
             "total rushing plus receiving yards": "rr_yds", "anytime touchdown scorer": "atd"},
-    "mlb": {"total hits": "hits", "total hits, runs, and rbis": "hrr", "total rbis": "rbi", "total runs scored": "runs",
-            "total runs": "runs", "total home runs": "hr", "total strikeouts": "ks", "total pitching outs": "outs",
-            "total earned runs": "er", "total earned runs allowed": "er", "total hits allowed": "ha"},
+    "mlb": {"total hits": "hits", "total hits + runs + rbis": "hrr", "total rbis": "rbi", "total runs scored": "runs",
+            "total strikeouts": "ks", "total outs recorded": "outs",
+            "earned runs allowed": "er", "total hits allowed": "ha"},
 }
 
 def log(*a): print(*a, flush=True)
