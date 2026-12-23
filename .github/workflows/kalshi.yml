@@ -16,10 +16,16 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
-      - run: python3 -I scripts/kalshi_props.py "$GITHUB_WORKSPACE"
+      - name: Kalshi lines
+        run: python3 -I scripts/kalshi_props.py "$GITHUB_WORKSPACE" || echo "LINES_FAILED=1" >> "$GITHUB_ENV"
+      - name: DraftKings lines (ESPN's prop feed)
+        run: python3 -I scripts/dk_props.py "$GITHUB_WORKSPACE" || echo "LINES_FAILED=1" >> "$GITHUB_ENV"
       - name: Commit if changed
         run: |
           git config user.name "streak-board-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/kalshi.json
-          git diff --cached --quiet || (git commit -m "Kalshi lines $(TZ=America/Chicago date '+%Y-%m-%d %H:%M') CT [skip ci]" && git pull --rebase && git push)
+          git add data/kalshi.json; [ -f data/dk.json ] && git add data/dk.json
+          git diff --cached --quiet || (git commit -m "Prop lines $(TZ=America/Chicago date '+%Y-%m-%d %H:%M') CT [skip ci]" && git pull --rebase && git push)
+      - name: Fail the run if either source failed
+        if: env.LINES_FAILED == '1'
+        run: exit 1
