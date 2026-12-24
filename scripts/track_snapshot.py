@@ -8,8 +8,8 @@ for every game not yet final, keyed "<league>|<ESPN game id>", for the dashboard
 Also writes streaks.json next to it: every prop on the board (no filters) for games not yet final,
 keyed "<league>|<player id>", for the dashboard's Player props page, Prop spotlight and Parlay builder.
 
-Opens the live Streak Board in a headless browser with the default filters (real DraftKings or
-Kalshi lines only since Dec 23 2026, hit L10 >= 70%, streak >= 3, heavy chalk hidden), and writes the top 25 players (his lead prop) for All leagues
+Opens the live Streak Board in a headless browser with the default filters (Kalshi lines only
+since Dec 24 2026, the ones Coinbase sells, hit L10 >= 70%, streak >= 3, heavy chalk hidden), and writes the top 25 players (his lead prop) for All leagues
 and for each league, for games starting in the next 26 hours. ESPN blocks browser requests from
 GitHub's servers, so ESPN calls are fetched server-side and handed to the page.
 """
@@ -40,7 +40,7 @@ PICK = """() => {
       const k = [ymd(p.game.date), p.lg, p.game.id, p.pid, p.m.k, p.side].join('|');
       const r = recs[k] || (recs[k] = {k, d: ymd(p.game.date), t: p.game.date.toISOString(), lg: p.lg, gid: p.game.id, pid: p.pid,
         name: p.name, pos: p.pos, team: p.team, opp: p.oppName || p.opp, home: p.home, mk: p.m.k, mkl: p.m.lb, side: p.side, line: p.line,
-        price: p.price, fair: p.fair, book: p.book, dkl: p.dkl, alt: p.alt ? [p.alt.book, p.alt.line, p.alt.streak] : null, p: +p.p.toFixed(3), ps: +p.pStreak.toFixed(3), pr: p.pRaw == null ? null : +p.pRaw.toFixed(3), mp: p.mp == null ? null : +p.mp.toFixed(3), r10: +p.r10.toFixed(2), r5: +p.r5.toFixed(2), rs: +p.rs.toFixed(2),
+        price: p.price, fair: p.fair, book: p.book, dkl: p.dkl, dkp: p.dkp == null ? null : +p.dkp.toFixed(3), alt: p.alt ? [p.alt.book, p.alt.line, p.alt.streak] : null, p: +p.p.toFixed(3), ps: +p.pStreak.toFixed(3), pr: p.pRaw == null ? null : +p.pRaw.toFixed(3), mp: p.mp == null ? null : +p.mp.toFixed(3), r10: +p.r10.toFixed(2), r5: +p.r5.toFixed(2), rs: +p.rs.toFixed(2),
         streak: p.streak, n: p.n, model: p.model ? (p.model.agree ? 1 : p.model.against ? -1 : 0) : null, score: +p.score.toFixed(1), proj: +p.proj.toFixed(2), drank: p.rank, bv: typeof SB_BUILD === 'undefined' ? null : SB_BUILD, ranks: {}});
       r.ranks[lg] = i + 1;
     });

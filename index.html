@@ -509,6 +509,7 @@ html.nx[data-theme="light"] .nx-ch.h0{color:#B91C1C}html.nx[data-theme="light"] 
 .nx-mid>b .star{flex:none;padding:0 2px;margin:-6px 0;min-width:28px;min-height:28px}
 .nx-pk{font-size:12px;font-weight:700;color:var(--nx-sky,#5CC8FF);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nx-bk{font:600 9.5px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-left:4px}.nx-bk.est{color:var(--accent)}
+.nx-dk{margin:8px 0 0;font-size:13px;color:var(--muted)}.nx-dk.good{color:var(--good)}
 .nx-alt{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nx-ch.est{color:var(--muted);background:rgba(148,163,184,.12);font-size:12px}
 .srcseg{display:flex;margin-bottom:10px}.srcseg button{flex:1;min-height:40px}.srcseg .n{opacity:.7;font-weight:500;margin-left:4px}
@@ -602,13 +603,13 @@ span.mo-flip,b.mo-flip,em.mo-flip{display:inline-block}
       <div class="tile"><b id="tLines">–</b><span>line moves</span></div>
     </div>
     <details class="how"><summary>How it works</summary>
-      <p><b>Real lines</b> are DraftKings player props (NBA, NHL, NFL, MLB), or Kalshi's where DraftKings has none; when the two hang different numbers, his streak is shown at both. <b>Estimated</b> holds everything no book lists, including all college props: the board sets that number from the player's own average, so it has no odds. Every regular playing next is checked at the line: last 5, last 10, season and current streak, nudged by how tonight's defense handles his position. Sorted by default on the model's edge over the book's no-vig price (the big number is the model's chance: NBA, college hoops and NHL from expected minutes or ice time × his per-minute rate, NFL from carries/targets × per-touch rate; the bars are his last 15 games against the line). Edges of 25+ pts or a flagged role change sort last: they usually mean news the box scores don't have yet. "Streak" sort is the old ranking (last 10, streak, season and last 5); heavy chalk is marked down so a -300 doesn't top the board. One row per player: his best prop up top, his other qualifying props underneath. All leagues shows CBB only for ranked matchups or games with a real line; tap CBB for every D-I game.</p>
+      <p><b>Kalshi</b> lines are the ones you can bet on Coinbase, and prices include its 2¢ a contract fee. DraftKings is the check: at the same number you see its chance next to what you pay; at a different number you see his streak there too. <b>DK only</b> holds props Kalshi doesn't list. <b>Estimated</b> holds everything neither lists, including all college props: the board sets that number from the player's own average, so it has no odds. Every regular playing next is checked at the line: last 5, last 10, season and current streak, nudged by how tonight's defense handles his position. Sorted by default on the model's edge over the book's no-vig price (the big number is the model's chance: NBA, college hoops and NHL from expected minutes or ice time × his per-minute rate, NFL from carries/targets × per-touch rate; the bars are his last 15 games against the line). Edges of 25+ pts or a flagged role change sort last: they usually mean news the box scores don't have yet. "Streak" sort is the old ranking (last 10, streak, season and last 5); heavy chalk is marked down so a -300 doesn't top the board. One row per player: his best prop up top, his other qualifying props underneath. All leagues shows CBB only for ranked matchups or games with a real line; tap CBB for every D-I game.</p>
     </details>
     <div id="err"></div>
   </div>
   <section id="board" data-page="board">
     <div class="controls">
-      <div class="seg srcseg" id="srcSeg" role="group" aria-label="Kind of line"><button type="button" data-src="real" aria-pressed="true">Real lines</button><button type="button" data-src="est" aria-pressed="false">Estimated</button></div>
+      <div class="seg srcseg" id="srcSeg" role="group" aria-label="Kind of line"><button type="button" data-src="real" aria-pressed="true">Kalshi</button><button type="button" data-src="dk" aria-pressed="false">DK only</button><button type="button" data-src="est" aria-pressed="false">Estimated</button></div>
       <div class="chips" id="lgChips"></div>
       <div class="crow">
         <div class="seg" role="group" aria-label="Side" id="sideSeg"><button data-side="both" aria-pressed="true">Both</button><button data-side="over" aria-pressed="false">Overs</button><button data-side="under" aria-pressed="false">Unders</button></div>
@@ -664,7 +665,7 @@ span.mo-flip,b.mo-flip,em.mo-flip{display:inline-block}
   </section>
   <section id="record" data-page="record" hidden>
     <div class="sh"><div><div class="eyebrow">How the board has done</div><h3>Track Record</h3>
-      <p>Each day at 10:30 AM the top 25 players per league on a real DraftKings or Kalshi line (default filters, his lead prop) are logged, then graded against the box scores the next morning. Voids (didn't play) don't count.</p></div></div>
+      <p>Each day at 10:30 AM the top 25 players per league on a Kalshi line (default filters, his lead prop) are logged, then graded against the box scores the next morning. Voids (didn't play) don't count.</p></div></div>
     <div class="chips" id="rcChips" style="margin-bottom:10px"></div>
     <div id="recordOut"><div class="empty">Loading…</div></div>
   </section>
@@ -782,7 +783,7 @@ const MK_RX=[ // book market name -> our key (combos first)
 /* ---------------- state ---------------- */
 // Dec 12 2026 (stats review): every logged pick carries this build (field "bv"), so the record can be split by the
 // version of the board that made it. Bump it with sw.js whenever how picks are chosen or rated changes.
-const SB_BUILD='2026-12-23-fee1';
+const SB_BUILD='2026-12-23-kal1';
 const CAL_START='2026-12-13';   // picks logged before this used the old raw "board said" chance (no calibration)
 // 95% range for a hit rate (Wilson), and a version that treats picks from the same game as one cluster: two props in
 // one game tend to hit or miss together, so they count as less than two independent picks.
@@ -792,10 +793,13 @@ function clusterCI(a){ const n=a.length; if(!n) return null; const h=a.filter(p=
   const v=[...G.values()].reduce((t,g)=>t+(g.h-p*g.n)**2,0)/(n*n)*(G.size>1?G.size/(G.size-1):1), se=Math.sqrt(v);
   return {lo:Math.max(0,p-1.96*se),hi:Math.min(1,p+1.96*se),games:G.size}; }
 /* Dec 23 2026 (Kyle: "it doesn't seem accurate"): the streak math was right, but 92% of the board was measured against lines
-   the board set itself at the player's own average. Now the main line is DraftKings' (data/dk.json, from ESPN's prop feed),
-   else Kalshi's; props with neither sit on their own Estimated tab with no odds or chance, and the record counts real lines only. */
+   the board set itself at the player's own average. Kyle bets through Coinbase, which routes to Kalshi, so the main line is Kalshi's; DraftKings' (data/dk.json, from ESPN's prop feed) is the price check,
+   props only DraftKings lists get their own tab, props with neither sit on the Estimated tab with no odds or chance, and the record counts Kalshi lines only. */
 const REC_START='20261223';   // the record restarted here: real lines only
 const isReal=p=>!!p.book;
+const isKal=p=>p.book==='Kalshi';                              // bettable on Coinbase
+const srcOf=p=>!p.book?'est':isKal(p)?'real':'dk', SRC_N={real:0,dk:1,est:2};
+const CB_FEE=.02, cents=x=>Math.round(100*x)+'¢';             // Coinbase: 2¢ a contract, already inside p.price
 // live streak record from data/track.json, so warnings show their own sample size instead of a fixed claim
 function streakRec(side,minS){ const a=((S.track&&S.track.picks)||[]).filter(p=>(p.res==='hit'||p.res==='miss')&&p.book&&p.side===side&&p.streak>=minS); const h=a.filter(p=>p.res==='hit').length; return {h,n:a.length,r:a.length?h/a.length:null}; }
 const recTxt=(x,lab)=>x.n?`${lab}: ${x.h}-${x.n-x.h} (${Math.round(100*x.r)}%) in the track record${x.n<30?', too few to trust yet':''}`:`${lab}: none graded yet`;
@@ -952,11 +956,12 @@ function bookProps(mp){
 const KMON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 const kalDay=ev=>{ const m=/-(\d\d)([A-Z]{3})(\d\d)/.exec(ev||''), i=m?KMON.indexOf(m[2]):-1; return i<0?null:'20'+m[1]+String(i+1).padStart(2,'0')+m[3]; };
 const ymdET=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(d).replace(/-/g,'');
-function kalFor(b,g,mk){
+function kalFor(b,g,mk,want){
   if(!b||b.book!=='Kalshi'||!(b.rungs||[]).length) return b||null;
   const day=ymdET(g.date), R=b.rungs.filter(x=>{ const d=kalDay(x.event); return d==null||d===day; }), live=R.filter(x=>x.p!=null);
   if(!live.length) return null;
-  const m=(mk==='atd'&&live.find(x=>x.line===.5))||live.reduce((a,x)=>Math.abs(x.p-.5)<Math.abs(a.p-.5)?x:a);
+  const m=(mk==='atd'&&live.find(x=>x.line===.5))||(want!=null&&live.find(x=>x.line===want&&x.p>=.25&&x.p<=.75))||   // the rung at DraftKings' number when it's a fair fight: same bet, two prices
+    live.reduce((a,x)=>Math.abs(x.p-.5)<Math.abs(a.p-.5)?x:a);
   return {line:m.line,over:m.over,under:m.under,book:'Kalshi',rungs:R,lg:b.lg};
 }
 function kalshiProps(k){
@@ -1058,11 +1063,8 @@ function buildBoard(lg,box,dvp,inj,slate,book){
       if(od){ let w=0,acc=0; for(const [cat,ix] of Object.entries(M.cats)){ const c=od[cat]; if(!c||!c.lg) continue; const m=Math.max(mean(L.map(x=>x.r[ix])),.1); acc+=m*clamp(c.v/c.lg,.85,1.15); w+=m; if(rank==null) rank=c.rank; } if(w) F=1+(acc/w-1)*.5; }
       const proj=(.55*seasonM+.45*l5M)*F;
       let kal=book[normName(name)+'|'+M.k]; if(kal&&kal.lg&&kal.lg!==lg) kal=null;
-      kal=kalFor(kal,nx.g,M.k);
-      let bk=dk||kal;
-      if(dk&&dk.over==null&&dk.under==null&&kal){ const kr=(kal.rungs||[]).find(x=>x.line===dk.line);   // DraftKings line with no price yet: use Kalshi's at the same number
-        if(kr) bk={line:dk.line,over:kr.over,under:kr.under,rungs:[kr],book:'Kalshi'}; }
-      const oth=dk&&kal&&kal.line!==dk.line?kal:null;
+      kal=kalFor(kal,nx.g,M.k,dk&&dk.line);
+      const bk=kal||dk, oth=dk&&kal&&kal.line!==dk.line?dk:null;
       let line=bk?bk.line:(M.fixed!=null?M.fixed:Math.round(proj-.5)+.5);
       if(!bk&&M.min!=null&&line<M.min) continue;
       const sd=Math.max(Math.sqrt(mean(vals.map(v=>(v-seasonM)**2))),.5);
@@ -1085,14 +1087,14 @@ function buildBoard(lg,box,dvp,inj,slate,book){
         let alt=null;   // the other book's line, when it's a different number: his streak there too
         if(oth){ const ah=vals.map(v=>side==='over'?v>oth.line:v<oth.line), a10=ah.slice(-10); let as=0; for(let i=ah.length-1;i>=0&&ah[i];i--) as++;
           alt={book:oth.book,line:oth.line,streak:as,h10:a10.filter(Boolean).length,n10:a10.length,price:live?null:oth[side]}; }
-        const pStreak=p, mp=price!=null?mktProb(bk,side,line):null;
+        const pStreak=p, mp=price!=null?mktProb(bk,side,line):null, dkp=kal&&dk&&!oth&&!live&&dk.over!=null&&dk.under!=null?mktProb(dk,side,line):null;   // DraftKings' no-vig chance at the same number
         if(mp!=null) p=clamp(mp+MKT_K*(pStreak-mp),.03,.97);   // lean on the market: see MKT_K
         let score=100*(.4*r10+.2*Math.min(streak,8)/8+.2*rs+.2*r5);
         if(/question/i.test(st)) score-=5;
         const gap=bk&&line>=3&&Math.abs(line-proj)>.4*line; // market sees a different role than his box scores (injury, trade, depth chart)
         if(gap) score-=15;
         score-=Math.max(0,(price!=null?amToProb(price):p)-.70)*120; // heavy chalk sinks
-        out.push({lg,pid,name,pos:bucket,team:nx.me.abbr||abbr[last.tid],opp:nx.opp.abbr,oppName:nx.opp.name||nx.opp.abbr,oppLogo:nx.opp.logo||'',home:nx.home,game:nx.g,m:M,side,line,book:bk?bk.book:null,dkl:dk?dk.line:null,opened:dk?dk.open:null,alt,price,fair:probToAm(p),p,pStreak,mp,live,
+        out.push({lg,pid,name,pos:bucket,team:nx.me.abbr||abbr[last.tid],opp:nx.opp.abbr,oppName:nx.opp.name||nx.opp.abbr,oppLogo:nx.opp.logo||'',home:nx.home,game:nx.g,m:M,side,line,book:bk?bk.book:null,dkl:dk?dk.line:null,opened:dk?dk.open:null,alt,dkp,price,fair:probToAm(p),p,pStreak,mp,live,
           edge:price!=null?p-amToProb(price):null,gap,r10,r5,rs,n:vals.length,streak,score,proj,seasonM,l5M,rank,rankN,inj:st,
           vals,sd,mu,nbk,use5,useS,glog,mAvg,oppId:nx.opp.id,tid:last.tid,role,wo:outs.length?withoutFor(lg,pid,last.tid,outs,glog,vals,line,side):null,rungs:kal&&kal.rungs||null,last10:L.slice(-10).map(x=>({v:M.f(x.r),opp:abbr[x.opp]||'',d:x.d})),dots:l10});
       }
@@ -1202,7 +1204,7 @@ const inAll=p=>p.lg!=='cbb'||p.book||p.game.home.rank||p.game.away.rank;
 S.sort=store.get('sort2')||'chance';   // Dec 12 2026: calibrated chance by default (new key: old saved 'edge' choices reset once)
 const edgeOf=p=>p.mp!=null&&!p.live?p.pStreak-p.mp:null;
 function sortCmp(a,b){
-  if(isReal(a)!==isReal(b)) return isReal(b)-isReal(a);
+  if(srcOf(a)!==srcOf(b)) return SRC_N[srcOf(a)]-SRC_N[srcOf(b)];
   if(!isReal(a)) return b.streak-a.streak||b.r10-a.r10||b.score-a.score;   // estimated lines: his history only
   if(S.sort==='streak') return b.score-a.score||b.streak-a.streak;
   if(S.sort==='chance') return (b.mp!=null||b.live)-(a.mp!=null||a.live)||b.pStreak-a.pStreak||(b.pRaw||0)-(a.pRaw||0);
@@ -1212,7 +1214,7 @@ function sortCmp(a,b){
   return sus(a)-sus(b)||(eb!=null)-(ea!=null)||(ea!=null?eb-ea:b.pStreak-a.pStreak);
 }
 function filtered(){
-  const q=normName(S.q), src=p=>isReal(p)===(S.src!=='est');   // a search or a single game shows both kinds, real lines first
+  const q=normName(S.q), src=p=>srcOf(p)===S.src;   // a search or a single game shows every kind, Kalshi lines first
   if(S.gameF) return S.props.filter(p=>p.lg+'|'+p.game.id===S.gameF&&!(S.noChalk&&isChalk(p))&&(S.side==='both'||p.side===S.side)&&(!S.mkt||p.m.k===S.mkt)&&p.r10*100>=S.hit-1e-6&&p.streak>=S.stk)
     .sort(sortCmp);
   return S.props.filter(p=>(q||src(p))&&(S.lg==='all'?inAll(p):p.lg===S.lg)&&!(S.noChalk&&isChalk(p))&&!(S.mAgree&&!(p.model&&p.model.agree))&&(S.side==='both'||p.side===S.side)&&(!S.mkt||p.m.k===S.mkt)&&p.r10*100>=S.hit-1e-6&&p.streak>=S.stk
@@ -1404,7 +1406,9 @@ function caseFA(p){
 const ouL=p=>p.side==='over'?'o':'u';
 const altTxt=p=>p.alt?`${esc(p.alt.book)} ${ouL(p)}${p.alt.line}: ${p.alt.streak} straight, ${p.alt.h10}/${p.alt.n10}`:'';
 const lineTxt=p=>!isReal(p)?'Estimated line, not a sportsbook line.':
-  (p.dkl!=null?`DraftKings line ${p.dkl}${p.opened!=null&&p.opened!==p.dkl?` (opened ${p.opened})`:''}${p.book==='Kalshi'?', priced at Kalshi':p.price==null&&p.game.state==='pre'?', no price yet':''}.`:`Line from ${esc(p.book)}.`)+(p.alt?` At ${altTxt(p)}.`:'');
+  isKal(p)?`Kalshi line, the one Coinbase sells.${p.alt?` At ${altTxt(p)}.`:p.dkl===p.line?' DraftKings has the same number.':''}`:`DraftKings line${p.opened!=null&&p.opened!==p.dkl?` (opened ${p.opened})`:''}${p.price==null&&p.game.state==='pre'?', no price yet':''}. Kalshi doesn't list this one, so you can't bet it on Coinbase.`;
+// DraftKings as the price check: its no-vig chance at the same number vs what the contract costs you with the fee
+const dkChk=p=>{ if(p.dkp==null||p.price==null) return ''; const need=amToProb(p.price), d=Math.round(100*(p.dkp-need)); return `DraftKings says ${pct(p.dkp)}, you need ${pct(need)}: ${d>0?`${d} pt${d>1?'s':''} in your favor`:d<0?`${-d} pt${d<-1?'s':''} short`:'even'}`; };
 function detail(p){
   const sp=splitsH(p), idx=splitIdx(p,sp.k), sub=idx.map(i=>({v:p.vals[i],opp:(p.glog&&p.glog[i]&&p.glog[i].opp)||'',home:p.glog&&p.glog[i]&&p.glog[i].home}));
   const chart=sub.slice(-20), vals=chart.map(x=>x.v), mx=Math.max(...vals,p.line*1.4,1);
@@ -1447,7 +1451,7 @@ function ladder(p){
 /* Dec 12 2026: On Fire mode - 8+ straight and your game model isn't against it (it only has a view on scoring props). Those rows glow,
    and the best ride in a Heaters strip up top, model-agrees first. */
 const FIRE_N=8;
-const onFire=p=>isReal(p)&&p.side==='under'&&p.streak>=FIRE_N&&!(p.model&&p.model.against)&&!p.gap&&p.game.state!=='post'&&!isChalk(p);
+const onFire=p=>isKal(p)&&p.side==='under'&&p.streak>=FIRE_N&&!(p.model&&p.model.against)&&!p.gap&&p.game.state!=='post'&&!isChalk(p);
 function heatersH(key){
   const seen=new Set(), H=S.props.filter(p=>(S.gameF?p.lg+'|'+p.game.id===S.gameF:(S.lg==='all'?inAll(p):p.lg===S.lg))&&onFire(p))
     .sort((a,b)=>(!!(b.model&&b.model.agree))-(!!(a.model&&a.model.agree))||b.streak-a.streak||b.r10-a.r10).filter(p=>{ const k=p.lg+p.pid; if(seen.has(k)) return false; seen.add(k); return true; }).slice(0,10);
@@ -1529,7 +1533,7 @@ function renderGS(){
     const T=g[side], mine=ps.filter(p=>p.home===(side==='home'));
     if(!mine.length) continue;
     h+=`<div class="gst">${T.logo?`<img src="${esc(T.logo)}" alt="">`:''}${esc(T.name)} <span style="font-weight:500">· ${new Set(mine.map(p=>p.pid)).size} players</span></div>`;
-    const byP=new Map(); for(const p of mine.sort((a,b)=>isReal(b)-isReal(a)||b.score-a.score)){ if(!byP.has(p.pid)) byP.set(p.pid,[]); byP.get(p.pid).push(p); }
+    const byP=new Map(); for(const p of mine.sort((a,b)=>SRC_N[srcOf(a)]-SRC_N[srcOf(b)]||b.score-a.score)){ if(!byP.has(p.pid)) byP.set(p.pid,[]); byP.get(p.pid).push(p); }
     for(const [,list] of byP){
       const p0=list[0];
       h+=`<div class="gpl"><div class="nm"><span>${esc(p0.name)} <small>${esc(p0.pos||'')}</small></span><small>${p0.inj&&/quest|doubt|out|day/i.test(p0.inj)?esc(p0.inj):''}</small></div>`;
@@ -1749,12 +1753,12 @@ function marketTestHTML(){
     <p class="note" style="margin:6px 0 0">Log loss (lower = better calibrated) over every prop with a Kalshi (and from Dec 23, DraftKings) price at 10:30 AM, not just the board's picks. "10+ pt edge" bets the side the model rates 10+ pts above the market, at the market's price. Until the model is closer than the market, fair odds stay mostly market.</p></div>`;
 }
 function renderRecord(){
-  const R=[['new','Real lines · since Dec 23'],['7','Last 7 days'],['old','Old record · to Dec 22']], old=S.rcRange==='old';
+  const R=[['new','Kalshi lines · since Dec 23'],['7','Last 7 days'],['old','Old record · to Dec 22']], old=S.rcRange==='old';
   $('#rcChips').innerHTML=R.map(([k,l])=>`<button class="chip" data-rc="${k}" aria-pressed="${S.rcRange===k}">${l}</button>`).join('');
-  const out=$('#recordOut'), all=((S.track&&S.track.picks)||[]).filter(p=>old?p.d<REC_START:p.d>=REC_START&&p.book);
+  const out=$('#recordOut'), all=((S.track&&S.track.picks)||[]).filter(p=>old?p.d<REC_START:p.d>=REC_START&&p.book==='Kalshi');
   const cut=S.rcRange==='7'?Date.now()-7*86400e3:0;
   const P=all.filter(p=>new Date(p.t)>=cut), D=P.filter(p=>p.res==='hit'||p.res==='miss');
-  if(!all.length){ out.innerHTML='<div class="board empty">The new record starts Dec 23: only props on a real DraftKings or Kalshi line count. The board is logged at 10:30 AM and graded the next morning.</div>'; return; }
+  if(!all.length){ out.innerHTML='<div class="board empty">The new record starts Dec 23: only props on a Kalshi line count, since those are the ones you can bet on Coinbase. The board is logged at 10:30 AM and graded the next morning.</div>'; return; }
   const pend=P.filter(p=>!p.res).length;
   const H=a=>a.filter(p=>p.res==='hit').length;
   const prob=o=>o==null?null:o<0?-o/(-o+100):100/(o+100);
@@ -1767,7 +1771,7 @@ function renderRecord(){
   const est=D.filter(p=>!p.book), real=D.filter(p=>p.book), mkt=a=>a.length?Math.round(100*a.reduce((t,p)=>t+prob(p.price),0)/a.length)+'%':'—';
   const said=a=>a.length?Math.round(100*a.reduce((t,p)=>t+(p.p||0),0)/a.length)+'%':'—';
   const tiles=`<div class="tiles" style="margin-bottom:6px">
-    <div class="tile"><b>${H(real)}-${real.length-H(real)}</b><span>on real lines</span></div>
+    <div class="tile"><b>${H(real)}-${real.length-H(real)}</b><span>on ${old?'real':'Kalshi'} lines</span></div>
     <div class="tile"><b>${pctS(H(real),real.length)}</b><span>hit · board said ${said(real)}</span></div>
     <div class="tile"><b>${mkt(priced)}</b><span>needed at the price</span></div>
     <div class="tile"><b>${priced.length?(units(priced)>=0?'+':'')+units(priced).toFixed(1)+'u':'—'}</b><span>units, fees included</span></div></div>
@@ -1814,7 +1818,7 @@ function renderTicker(){
     const sp=Math.abs(m.ds)>=1?`${m.home} ${m.sp[0]>0?'+':''}${m.sp[0]}→${m.sp[1]>0?'+':''}${m.sp[1]}`:`O/U ${m.tot[0]}→${m.tot[1]}`;
     mv.push(`<div class="tk"><span class="k ${up?'up':'dn'}">${up?'▲':'▼'} Move<span class="age">${ago(Date.now()-m.t)}</span></span><span class="m">${esc(m.away)} @ ${esc(m.home)}</span><span class="v">${esc(sp)}</span></div>`);
   }
-  for(const p of S.props.filter(p=>isReal(p)&&p.streak>=4&&!(S.noChalk&&isChalk(p))).sort((a,b)=>b.score-a.score).slice(0,10))
+  for(const p of S.props.filter(p=>isKal(p)&&p.streak>=4&&!(S.noChalk&&isChalk(p))).sort((a,b)=>b.score-a.score).slice(0,10))
     st.push(`<div class="tk"><span class="k st">🔥 ${p.streak} straight</span><span class="m">${esc(p.name)}</span><span class="v">${sideTxt(p)} ${esc(p.m.lb)} · ${p.price!=null?amTxt(p.price):'fair '+amTxt(p.fair)}</span></div>`);
   for(const g of S.slate.filter(g=>g.state==='pre')){ const pk=matchPick(g); if(!pk||!(pk.best||(pk.cover||0)>=56)) continue;
     md.push(`<div class="tk"><span class="k md">Model${pk.best?' ★':''}</span><span class="m">${esc(g.away.abbr)} @ ${esc(g.home.abbr)}</span><span class="v">${esc(pk.spreadPick||pk.pick)}${pk.cover?' · '+pk.cover+'%':''}</span></div>`); if(md.length>12) break; }
@@ -1838,8 +1842,8 @@ function startTicker(){
 
 /* ---------------- controls ---------------- */
 function renderControls(){
-  const inSrc=p=>isReal(p)===(S.src!=='est'), n=l=>S.props.filter(p=>inSrc(p)&&(l==='all'?inAll(p):p.lg===l)).length;
-  document.querySelectorAll('#srcSeg button').forEach(b=>{ const e=b.dataset.src==='est'; b.setAttribute('aria-pressed',String(b.dataset.src===S.src)); b.innerHTML=(e?'Estimated':'Real lines')+` <span class="n">${S.props.filter(p=>isReal(p)!==e&&(S.lg==='all'?inAll(p):p.lg===S.lg)).length}</span>`; });
+  const inSrc=p=>srcOf(p)===S.src, n=l=>S.props.filter(p=>inSrc(p)&&(l==='all'?inAll(p):p.lg===l)).length;
+  document.querySelectorAll('#srcSeg button').forEach(b=>{ const k=b.dataset.src; b.setAttribute('aria-pressed',String(k===S.src)); b.innerHTML={real:'Kalshi',dk:'DK only',est:'Estimated'}[k]+` <span class="n">${S.props.filter(p=>srcOf(p)===k&&(S.lg==='all'?inAll(p):p.lg===S.lg)).length}</span>`; });
   $('#lgChips').innerHTML=['all','nba','nfl','nhl','mlb','cfb','cbb'].filter(l=>l==='all'||l==='nba'||l==='nfl'||l===S.lg||n(l)).map(l=>`<button class="chip" data-lg="${l}" aria-pressed="${S.lg===l}">${l==='all'?'All leagues':LGS[l].label}<span class="n">${n(l)}</span></button>`).join('');
   const mk=[...new Map(S.props.filter(p=>inSrc(p)&&(S.lg==='all'?inAll(p):p.lg===S.lg)).map(p=>[p.m.k,p.m.lb]))];
   $('#mkt').innerHTML='<option value="">All</option>'+mk.map(([k,lb])=>`<option value="${k}"${S.mkt===k?' selected':''}>${esc(lb)}</option>`).join('');
@@ -2026,7 +2030,7 @@ function nxEdgeLine(){
   return pos?`<div class="nx-ban"><b>${pos} of ${pr.length} priced props beat the price today</b> (best ${f(best)} pts). Edges this small are mostly noise; the <a href="#value">Value</a> page lists them. Streaks are stats, not picks.</div>`
     :`<div class="nx-ban"><b>No edge today:</b> none of ${pr.length} priced props beats its price (closest ${f(best)} pts). Streaks are stats, not picks.</div>`;
 }
-function nxRecChip(){ if(!S.track) return ''; const d=(S.track.picks||[]).filter(p=>p.d>=REC_START&&p.book&&(p.res==='hit'||p.res==='miss')), h=d.filter(p=>p.res==='hit').length;
+function nxRecChip(){ if(!S.track) return ''; const d=(S.track.picks||[]).filter(p=>p.d>=REC_START&&p.book==='Kalshi'&&(p.res==='hit'||p.res==='miss')), h=d.filter(p=>p.res==='hit').length;
   return `<a class="nx-rec mono" href="#record">${d.length?`Record ${h}–${d.length-h} (${Math.round(h/d.length*100)}%)`:'New record starts Dec 23'}</a>`; }
 function nxRow(p,byP){
   const k=nxKey(p), op=S.open===k, L=nxL10(p), live=p.game.state==='in', post=p.game.state==='post';
@@ -2036,7 +2040,7 @@ function nxRow(p,byP){
   const g=byP.get(p.lg+p.pid)||[];
   const alts=g.length>1?`<div class="alts">${g.filter(x=>x!==p).map(x=>`<button class="alt" data-k="${esc(nxKey(x))}" aria-pressed="false">${esc(x.m.lb)} ${x.side==='over'?'o':'u'}${x.line}<b>${pct(isReal(x)?x.pStreak:x.r10)}</b></button>`).join('')}</div>`:'';
   const need=nxIP(p.price), ed=need!=null&&!p.live?p.pStreak-need:null;
-  const chk=op&&real?`<div class="nx-chk"><div><span>${p.price!=null?esc(p.book||'Kalshi')+' price':'Fair odds'}</span><b class="mono">${amTxt(p.price!=null?p.price:p.fair)}</b><em>${need!=null?'needs '+Math.round(need*100)+'%':p.live?'game started':'no price yet'}</em></div><div><span>Chance</span><b class="mono">${pct(p.pStreak)}</b><em>${p.price!=null?'fair '+amTxt(p.fair):'from his history'}</em></div><div><span>${ed!=null&&ed>0?'Edge':'No edge'}</span><b class="mono ${ed!=null&&ed>0?'good':''}">${ed==null?'—':(ed>=0?'+':'')+(ed*100).toFixed(1)}</b><em>pts vs price</em></div></div>`:'';
+  const chk=op&&real?`<div class="nx-chk"><div><span>${p.price!=null?esc(p.book||'Kalshi')+' price':'Fair odds'}</span><b class="mono">${need!=null&&isKal(p)?cents(need-CB_FEE):amTxt(p.price!=null?p.price:p.fair)}</b><em>${need!=null?(isKal(p)?'+2¢ fee, needs ':'needs ')+Math.round(need*100)+'%':p.live?'game started':'no price yet'}</em></div><div><span>Chance</span><b class="mono">${pct(p.pStreak)}</b><em>${p.price!=null?'fair '+amTxt(p.fair):'from his history'}</em></div><div><span>${ed!=null&&ed>0?'Edge':'No edge'}</span><b class="mono ${ed!=null&&ed>0?'good':''}">${ed==null?'—':(ed>=0?'+':'')+(ed*100).toFixed(1)}</b><em>pts vs price</em></div></div>${dkChk(p)?`<p class="nx-dk${p.dkp>need?' good':''}">${dkChk(p)}</p>`:''}`:'';
   return `<div class="nx-row${op?' open':''}${fire?' fire':''}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
     ${real?`<span class="nx-ch h${nxHK(p.pStreak)}">${pct(p.pStreak)}</span>`:'<span class="nx-ch est">est</span>'}
     <span class="nx-mid"><b>${starH(p)}${esc(p.name)}</b><span class="nx-pk mono">${p.side==='over'?'Over':'Under'} ${p.line} ${esc(p.m.lb)} ${book}</span><span class="nx-mt">${esc(p.team)} ${p.home?'vs':'@'} ${esc(p.opp)} · ${when}${/quest|prob|day/i.test(p.inj||'')?` <span class="tag q">${esc(p.inj[0])}</span>`:''}</span>${p.alt?`<span class="nx-alt">${altTxt(p)}</span>`:''}</span>
@@ -2052,9 +2056,10 @@ function nxBoard(){
   if(!S.props.length){ out.innerHTML=`<div class="board empty">No games ahead with box-score data yet. The board fills in once tonight's games are on ESPN's schedule.</div>`; return; }
   let h='';
   if(S.gameF){ const g=S.slate.find(x=>x.lg+'|'+x.id===S.gameF); h+=`<div class="gfchip"><span>Only ${g?esc(g.away.name+' @ '+g.home.name):'one game'}</span>${g?`<a href="${gcLink(g)}" target="_blank" rel="noopener">Game Center ↗</a>`:''}<button id="gfx" type="button">✕ All games</button></div>`; }
+  if(S.src==='dk'&&!S.q&&!S.gameF) h+='<div class="nx-est"><b>Not on Kalshi, so not on Coinbase.</b> DraftKings hangs these lines and Kalshi doesn’t. Good for research; they don’t count in the record.</div>';
   if(S.src==='est'&&!S.q&&!S.gameF) h+='<div class="nx-est"><b>Not real betting lines.</b> No sportsbook we read lists these props, so the board set each number at about the player’s own average. Good for spotting form; there’s no price to bet.</div>';
-  if(!list.length){ const inL=p=>S.lg==='all'?inAll(p):p.lg===S.lg, nR=S.props.filter(p=>isReal(p)&&inL(p)).length, nE=S.props.filter(p=>!isReal(p)&&inL(p)).length;
-    out.innerHTML=h+(S.src!=='est'&&!nR&&nE&&!S.q&&!S.gameF?`<div class="board empty">No sportsbook props for ${S.lg==='all'?'these games':esc(LGS[S.lg].label)} right now.<br><button class="btn" type="button" data-src="est" style="margin-top:10px">See ${nE} estimated props</button></div>`
+  if(!list.length){ const inL=p=>S.lg==='all'?inAll(p):p.lg===S.lg, nK=k=>S.props.filter(p=>srcOf(p)===k&&inL(p)).length, nR=nK(S.src), nD=nK('dk'), nE=nK('est'), nx2=S.src==='real'&&nD?'dk':'est', nN=nx2==='dk'?nD:nE;
+    out.innerHTML=h+(S.src!=='est'&&!nR&&nN&&!S.q&&!S.gameF?`<div class="board empty">No ${S.src==='dk'?'DraftKings-only':'Kalshi'} props for ${S.lg==='all'?'these games':esc(LGS[S.lg].label)} right now.<br><button class="btn" type="button" data-src="${nx2}" style="margin-top:10px">See ${nN} ${nx2==='dk'?'DraftKings-only':'estimated'} props</button></div>`
       :`<div class="board empty">Nothing clears these filters. Try a lower hit rate or streak in Filters.</div>`); return; }
   const shown=list.slice(0,S.shown);
   h+=`<div class="nx-list">${shown.map(p=>nxRow(p,byP)).join('')}</div>`;
@@ -2110,7 +2115,7 @@ function nxSlate(){
     const from=(a,b,sp)=>a!=null&&b!=null&&a!==b?` <span class="nx-from">from ${sp&&a>0?'+':''}${a}</span>`:'';
     const pk=matchPick(g);
     const ps=S.props.filter(p=>p.lg===g.lg&&p.game.id===g.id&&!p.gap), nReal=ps.filter(isReal).length;
-    const seen=new Set(), top=ps.filter(isReal).sort((a,b)=>(b.streak>=2)-(a.streak>=2)||b.pStreak-a.pStreak||b.streak-a.streak).filter(p=>{ if(seen.has(p.pid)) return false; seen.add(p.pid); return true; }).slice(0,3);
+    const seen=new Set(), top=ps.filter(isReal).sort((a,b)=>isKal(b)-isKal(a)||(b.streak>=2)-(a.streak>=2)||b.pStreak-a.pStreak||b.streak-a.streak).filter(p=>{ if(seen.has(p.pid)) return false; seen.add(p.pid); return true; }).slice(0,3);
     const sc=t=>g.state==='pre'?'':`<b class="mono">${esc(t.score)}</b>`;
     const line=[fav&&`Spread <b class="mono">${esc(fav)}</b>${mv?from(mv.sp[0],mv.sp[1],1):''}`,o.total!=null&&`O/U <b class="mono">${o.total}</b>${mv?from(mv.tot[0],mv.tot[1]):''}`,pk&&`Model <b>${esc(pk.spreadPick||pk.pick)}</b>${pk.cover?` ${pk.cover}%`:pk.win?` ${pk.win}%`:''}`].filter(Boolean).join('<i>·</i>');
     const prow=p=>{ const L=nxL10(p); return `<div class="nx-gp"><span class="nx-ch h${nxHK(p.pStreak)}">${pct(p.pStreak)}</span><span class="nx-gm"><b>${esc(p.name)}</b><span class="mono">${p.side==='over'?'O':'U'} ${p.line} ${esc(p.m.lb)}</span></span><span class="nx-gr"><b class="mono">${L.n}/${L.of}</b><span>${p.streak===1?'1 straight':p.streak+' straight'}</span></span></div>`; };

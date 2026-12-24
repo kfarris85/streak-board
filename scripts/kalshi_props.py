@@ -1,4 +1,4 @@
-"""Pull NBA, NFL, MLB, college football and college basketball player-prop lines from Kalshi's public market data (no account or key needed)
+"""Pull NBA, NFL, NHL, MLB, college football and college basketball player-prop lines from Kalshi's public market data (no account or key needed)
 and write data/kalshi.json for the Streak Board.
 
     python3 -I scripts/kalshi_props.py <repo_root>
@@ -26,10 +26,10 @@ MARKETS = [
     (r"anytime|touchdown|\btd\b", "atd"),
 ]
 SKIP = re.compile(r"protected|series|season|finals|first round|playoff|quarter|half|1st|2nd|3rd|4th|leader|mvp|most|combo|parlay|futures", re.I)
-PER_GAME = re.compile(r"^KX(MLB(HIT|HITS|HR|HRR|KS|RBI|OUTS|TB|RUNS|HA|ER)|(NBA|NCAAMB|NCAAB|CBB)(PTS|REB|AST|3PT|PRA|PR|PA|RA)|(NFL|NCAAF|CFB)(PASSYDS|PASSTDS|CMP|COMP|RSHYDS|RUSHYDS|RECYDS|REC|RRYDS|TD|ANYTD))$")
-LEAGUE = [("KXMLB", "mlb"), ("KXNCAAMB", "cbb"), ("KXNCAAB", "cbb"), ("KXCBB", "cbb"), ("KXNCAAF", "cfb"), ("KXCFB", "cfb"), ("KXNBA", "nba"), ("KXNFL", "nfl")]
+PER_GAME = re.compile(r"^KX(MLB(HIT|HITS|HR|HRR|KS|RBI|OUTS|TB|RUNS|HA|ER)|NHL(PTS|AST|SAVES?)|(NBA|NCAAMB|NCAAB|CBB)(PTS|REB|AST|3PT|PRA|PR|PA|RA)|(NFL|NCAAF|CFB)(PASSYDS|PASSTDS|CMP|COMP|RSHYDS|RUSHYDS|RECYDS|REC|RRYDS|TD|ANYTD))$")
+LEAGUE = [("KXNHL", "nhl"), ("KXMLB", "mlb"), ("KXNCAAMB", "cbb"), ("KXNCAAB", "cbb"), ("KXCBB", "cbb"), ("KXNCAAF", "cfb"), ("KXCFB", "cfb"), ("KXNBA", "nba"), ("KXNFL", "nfl")]
 # MLB series are matched by ticker (their titles are short and vary)
-BY_TICKER = {"KXMLBHIT": "hits", "KXMLBHITS": "hits", "KXMLBHR": "hr", "KXMLBHRR": "hrr", "KXMLBKS": "ks", "KXMLBRBI": "rbi", "KXMLBOUTS": "outs", "KXMLBRUNS": "runs", "KXMLBHA": "ha", "KXMLBER": "er"}
+BY_TICKER = {"KXNHLSAVES": "saves", "KXNHLSAVE": "saves", "KXNHLPTS": "pts", "KXNHLAST": "ast", "KXMLBHIT": "hits", "KXMLBHITS": "hits", "KXMLBHR": "hr", "KXMLBHRR": "hrr", "KXMLBKS": "ks", "KXMLBRBI": "rbi", "KXMLBOUTS": "outs", "KXMLBRUNS": "runs", "KXMLBHA": "ha", "KXMLBER": "er"}
 def league_of(tk): return next((lg for pre, lg in LEAGUE if tk.upper().startswith(pre)), None)
 GUESS = ["KXNBAPTS", "KXNBAREB", "KXNBAAST", "KXNBA3PT", "KXNBAPRA", "KXNFLPASSYDS", "KXNFLPASSTDS", "KXNFLRSHYDS", "KXNFLRECYDS", "KXNFLREC", "KXNFLRRYDS", "KXNFLTD"]
 
