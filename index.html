@@ -1923,7 +1923,7 @@ async function load(){
   $('#upd').textContent='Loading…'; $('#err').innerHTML='';
   const f=n=>soft(getJSON(DATA+n+'.json'));
   const [slate,nb,nf,cf,inj,lines,picks,mp,kal,dk]=await Promise.all([
-    loadSlate(),box('nba'),box('nfl'),box('cfb'),f('injuries'),f('lines'),f('picks'),f('moneyline_props'),soft(getJSON('data/kalshi.json')),soft(getJSON('data/dk.json'))]);
+    loadSlate(),box('nba'),box('nfl'),box('cfb'),f('injuries'),f('lines'),f('picks'),f('moneyline_props'),soft(getJSON('data/kalshi.json')),soft(getJSON('data/dk.json')),loadCal()]);   // Dec 24 2026: the graded record loads first, so the board never opens on uncorrected chances and false edges
   const errs=[];
   S.slate=slate.length?slate:slateFromLines(lines,inj);
   if(!slate.length) errs.push('ESPN scoreboard didn\'t load, so the slate is built from your line history (no moneylines or live scores).');

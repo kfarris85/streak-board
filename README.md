@@ -10,6 +10,7 @@ Live: https://kfarris85.github.io/streak-board/
 - Price check: `data/dk.json`, DraftKings player props from ESPN's odds feed (`scripts/dk_props.py`, same workflow; NBA, NHL, NFL, MLB; frozen at game time). Kalshi's line is the main one (Kyle bets through Coinbase, which routes to Kalshi); DraftKings' chance is shown at the same number, his streak at both when they differ. Props only DraftKings lists sit on the **DK only** tab.
 - Props no book lists (all college props) sit on the **Estimated** tab at a line set from the player's own average: no odds, no picks, not in the record.
 - Track record restarted Dec 23 2026 on Kalshi lines only (`REC_START`); the old one is still on the Record page.
+- Self-learning: every day the board refits its chance on the graded picks, and re-measures on every priced prop (`data/mlog/`) how much to trust the model over the price. Right now that is 0%, so the chance is the market's. It rises by itself if the model starts winning.
 - Slate: ESPN scoreboard (DraftKings odds).
 
 Statistical info, not betting advice.

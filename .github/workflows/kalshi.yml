@@ -25,7 +25,9 @@ jobs:
           git config user.name "streak-board-bot"
           git config user.email "actions@users.noreply.github.com"
           git add data/kalshi.json; [ -f data/dk.json ] && git add data/dk.json
-          git diff --cached --quiet || (git commit -m "Prop lines $(TZ=America/Chicago date '+%Y-%m-%d %H:%M') CT [skip ci]" && git pull --rebase && git push)
+          git diff --cached --quiet && exit 0
+          git commit -m "Prop lines $(TZ=America/Chicago date '+%Y-%m-%d %H:%M') CT [skip ci]"
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && exit 0; git rebase --abort 2>/dev/null; sleep 10; done; exit 1
       - name: Fail the run if either source failed
         if: env.LINES_FAILED == '1'
         run: exit 1
