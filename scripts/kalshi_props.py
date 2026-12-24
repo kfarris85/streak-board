@@ -108,6 +108,59 @@ def markets(series):
         if not cursor: break
     return out
 
+# ---- lock the lines at game time (Dec 23 2026) ----
+# Kalshi keeps trading during the game, so its "main" line follows the score (Under 34.5 for a man with 30 points). A streak must be
+# measured against the pregame line, so once a game starts its last pregame rungs are kept. Starts come from ESPN's scoreboards,
+# matched on the team codes in the event ticker (KXNBAPTS-26DEC23CHAORL).
+ESPN = {"nba": "basketball/nba", "nfl": "football/nfl", "nhl": "hockey/nhl", "mlb": "baseball/mlb"}
+CODES = {"GS": "GSW", "SA": "SAS", "NO": "NOP", "NY": "NYK", "UTAH": "UTA", "WSH": "WAS", "LAR": "LA", "LA": "LAK", "NJ": "NJD", "SJ": "SJS", "TB": "TBL", "JAX": "JAC", "CHW": "CWS", "ATH": "OAK", "ARI": "AZ"}
+MON = {m: i + 1 for i, m in enumerate("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split())}
+EV = re.compile(r"-(\d\d)([A-Z]{3})(\d\d)(?:\d{4})?([A-Z]+)")
+
+def ev_parts(ev):
+    m = EV.search(ev or "")
+    return (dt.date(2000 + int(m[1]), MON[m[2]], int(m[3])), m[4]) if m and m[2] in MON else (None, None)
+
+def game_starts(events):
+    """{(league, event date, codes): start} for the (league, event ticker) pairs given. Unmatched games are logged and never locked."""
+    want, out = {}, {}
+    for lg, ev in events:
+        d, pair = ev_parts(ev)
+        if d and lg in ESPN and abs((d - (NOW - dt.timedelta(hours=5)).date()).days) <= 1: want.setdefault((lg, d), set()).add(pair)
+    for (lg, d), pairs in want.items():
+        try:
+            req = urllib.request.Request(f"https://site.api.espn.com/apis/site/v2/sports/{ESPN[lg]}/scoreboard?dates={d:%Y%m%d}", headers={"User-Agent": "kfarris85-streak-board"})
+            evs = json.loads(urllib.request.urlopen(req, timeout=25).read()).get("events") or []
+        except Exception as e:
+            log(f"{lg} {d}: ESPN start times failed ({e})"); continue
+        for e in evs:
+            ab = [c["team"].get("abbreviation", "") for c in e["competitions"][0]["competitors"]]
+            v = [{a, CODES.get(a, a)} for a in ab]
+            for x in v[0]:
+                for y in v[1]:
+                    for k in (x + y, y + x):
+                        if k in pairs: out[(lg, d, k)] = dt.datetime.fromisoformat(e["date"].replace("Z", "+00:00"))
+        miss = [k for k in pairs if (lg, d, k) not in out]
+        if miss: log(f"{lg} {d}: no ESPN match for", " ".join(sorted(miss)))
+    return out
+
+def lock_started(props):
+    try: old = json.load(open(OUT)).get("props") or {}
+    except Exception: old = {}
+    evs = {(r["lg"], x.get("event")) for P in (props, old) for r in P.values() for x in r["rungs"]}
+    st = game_starts(evs)
+    def start(lg, ev):
+        d, pair = ev_parts(ev); return st.get((lg, d, pair))
+    began = lambda lg, ev: (t := start(lg, ev)) is not None and t <= NOW
+    kept = 0
+    for k, o in old.items():
+        keep = [x for x in o["rungs"] if began(o["lg"], x.get("event")) and NOW - start(o["lg"], x.get("event")) < dt.timedelta(hours=14)]
+        if not keep: continue
+        gone = {x.get("event") for x in keep}
+        rec = props.setdefault(k, {"name": o["name"], "lg": o["lg"], "mk": o["mk"], "rungs": []})
+        rec["rungs"] = [x for x in rec["rungs"] if x.get("event") not in gone] + keep; kept += 1
+    log(f"{sum(t <= NOW for t in st.values())} started games; {kept} player lines kept at their pregame numbers")
+
 RUNG = re.compile(r"^\s*(.+?)\s*:\s*(\d+(?:\.\d+)?)\s*\+")
 def main():
     props, series_used, n_mk = {}, [], 0
@@ -133,6 +186,7 @@ def main():
             rec["rungs"].append({"line": line, "over": over, "under": under, "p": round(mid, 3) if mid else None,
                                  "ticker": m.get("ticker"), "event": m.get("event_ticker"), "close": m.get("close_time") or m.get("expected_expiration_time")})
             n_mk += 1
+    if props: lock_started(props)
     for rec in props.values():
         rec["rungs"].sort(key=lambda r: r["line"])
         live = [r for r in rec["rungs"] if r["p"] is not None]
