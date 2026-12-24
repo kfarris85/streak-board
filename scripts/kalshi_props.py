@@ -6,7 +6,7 @@ and write data/kalshi.json for the Streak Board.
 Kalshi lists player props as a ladder of yes/no contracts per player ("Jayson Tatum: 25+").
 "25+" is the same bet as Over 24.5. For each player and stat we keep every rung with its prices, and
 mark as the main line the rung whose yes price is closest to 50 cents (where a book would hang it).
-Prices are turned into American odds after Kalshi's trading fee (about 7% x p x (1-p) per contract),
+Prices are turned into American odds after Coinbase's fee of 2 cents a contract (FEE below),
 so they compare honestly with sportsbook odds. Never blanks an existing file on a failed run.
 """
 import sys, os, re, json, time, math, unicodedata, urllib.request, datetime as dt
@@ -62,9 +62,10 @@ def dollars(m, key):
     v = m.get(key)  # older field in cents
     return v / 100.0 if isinstance(v, (int, float)) else None
 
-def with_fee(p):  # cost of one contract incl. Kalshi's taker fee, as a probability
+FEE = 0.02   # Dec 23 2026: Kyle bets these through Coinbase, which charged 2c a contract on all three receipts he sent (26c, 30c, 38c)
+def with_fee(p):  # cost of one contract incl. the fee, as a probability
     if p is None or not (0 < p < 1): return None
-    return min(0.99, p + math.ceil(7 * p * (1 - p)) / 100.0)
+    return min(0.99, p + FEE)
 
 def american(q):
     if q is None or not (0 < q < 1): return None

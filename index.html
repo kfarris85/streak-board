@@ -675,7 +675,7 @@ span.mo-flip,b.mo-flip,em.mo-flip{display:inline-block}
 <footer>
   <div class="wrap">
     <p><b>Streak Board</b> runs on your Game Center data feed (box scores, defense-vs-position, line history, model picks), DraftKings lines and scores from ESPN, and Kalshi's public prop markets. No extra API credits.</p>
-    <p><span class="tag est">est. line</span> = a line the board set at the player's projection (season and last-5 average, nudged by matchup). Not a betting line, so it has no odds. <span class="tag bk">DraftKings</span> = DraftKings' main player-prop line, read from ESPN's odds feed every 30 minutes and frozen when the game starts. <span class="tag bk">Kalshi</span> = a live Kalshi line (their "25+" contract is Over 24.5; the main line is the rung priced closest to 50¢, odds include Kalshi's fee), refreshed every 30 minutes. Fair odds: with a price, his chance starts at the book's no-vig price. NBA and college basketball use his expected minutes times his per-minute production instead (it tested better than the hit rates; the streak added nothing on top). Edge = that chance minus the price's.</p>
+    <p><span class="tag est">est. line</span> = a line the board set at the player's projection (season and last-5 average, nudged by matchup). Not a betting line, so it has no odds. <span class="tag bk">DraftKings</span> = DraftKings' main player-prop line, read from ESPN's odds feed every 30 minutes and frozen when the game starts. <span class="tag bk">Kalshi</span> = a live Kalshi line (their "25+" contract is Over 24.5; the main line is the rung priced closest to 50¢, odds include the 2¢ a contract Coinbase charges), refreshed every 30 minutes. Fair odds: with a price, his chance starts at the book's no-vig price. NBA and college basketball use his expected minutes times his per-minute production instead (it tested better than the hit rates; the streak added nothing on top). Edge = that chance minus the price's.</p>
     <p>Statistical info, not betting advice. 21+. Gambling problem? Call 1-800-GAMBLER.</p>
   </div>
 </footer>
@@ -782,7 +782,7 @@ const MK_RX=[ // book market name -> our key (combos first)
 /* ---------------- state ---------------- */
 // Dec 12 2026 (stats review): every logged pick carries this build (field "bv"), so the record can be split by the
 // version of the board that made it. Bump it with sw.js whenever how picks are chosen or rated changes.
-const SB_BUILD='2026-12-23-real1';
+const SB_BUILD='2026-12-23-fee1';
 const CAL_START='2026-12-13';   // picks logged before this used the old raw "board said" chance (no calibration)
 // 95% range for a hit rate (Wilson), and a version that treats picks from the same game as one cluster: two props in
 // one game tend to hit or miss together, so they count as less than two independent picks.
@@ -1762,7 +1762,7 @@ function renderRecord(){
   const rngS=(a)=>{ const c=clusterCI(a); return c?`${Math.round(100*c.lo)}–${Math.round(100*c.hi)}%`:'—'; };
   const priced=D.filter(p=>p.price!=null);
   const pctS=(h,n)=>n?Math.round(100*h/n)+'%':'—';
-  // Headline = picks on a real line. Kalshi prices are stored with its fee already in them (scripts/kalshi_props.py), so the units
+  // Headline = picks on a real line. Kalshi prices are stored with the fee already in them (2c a contract, Coinbase's rate, since Dec 23 2026) (scripts/kalshi_props.py), so the units
   // need nothing taken off; before Dec 23 2026 this page subtracted the fee a second time.
   const est=D.filter(p=>!p.book), real=D.filter(p=>p.book), mkt=a=>a.length?Math.round(100*a.reduce((t,p)=>t+prob(p.price),0)/a.length)+'%':'—';
   const said=a=>a.length?Math.round(100*a.reduce((t,p)=>t+(p.p||0),0)/a.length)+'%':'—';
