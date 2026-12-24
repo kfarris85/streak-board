@@ -85,9 +85,10 @@ NTFY = "https://ntfy.sh/kfarris-models-47a9150568a2"
 OTHER = {"kfarris85/dashboard": "kfarris85/streak-board", "kfarris85/streak-board": "kfarris85/dashboard"}.get(REPO)
 alerted = set()
 
-def latest_run(repo, wf):
-    r = subprocess.run(["gh", "api", f"repos/{repo}/actions/workflows/{wf}/runs?per_page=1",
-                        "-q", ".workflow_runs[0] | [.status, .conclusion, .created_at, .updated_at] | @tsv"], capture_output=True, text=True)
+def latest_run(repo, wf, look=1):
+    """The newest run; with look > 1, one in progress among the last `look` runs wins."""
+    r = subprocess.run(["gh", "api", f"repos/{repo}/actions/workflows/{wf}/runs?per_page={look}",
+                        "-q", "((.workflow_runs | map(select(.status == \"in_progress\")) | .[0]) // .workflow_runs[0]) | [.status, .conclusion, .created_at, .updated_at] | @tsv"], capture_output=True, text=True)
     if r.returncode != 0 or not r.stdout.strip():
         return None
     st, concl, created, updated = (r.stdout.strip().split("\t") + ["", "", "", ""])[:4]
@@ -104,7 +105,7 @@ def alert(key, title, body):
 
 def heartbeat(now):
     if OTHER:
-        r = latest_run(OTHER, "clock.yml")
+        r = latest_run(OTHER, "clock.yml", 6)   # Dec 23 2026: the newest run can be a 10-second duplicate while the real one is still going
         # a healthy Clock is always in progress, or its last run ended in the last few minutes (hand-off)
         if r and r["status"] != "in_progress" and r["updated"] and now - r["updated"] > dt.timedelta(minutes=40):
             alert("other_clock", f"{OTHER.split('/')[1]} Clock is not running",
