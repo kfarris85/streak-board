@@ -14,6 +14,7 @@ on:
 permissions:
   actions: write
   contents: read
+  issues: write
 
 # Dec 14 2026: the 30-minute schedule used to queue behind the running Clock in the "clock" group, and GitHub cancels
 # an older waiting run when a newer one arrives, so the run list filled with grey "cancelled" entries. Now a scheduled
@@ -48,9 +49,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I scripts/clock.py --minutes 340
-      - name: Phone alert if the clock failed
-        if: failure()
-        run: |
-          curl -s -m 20 -H "Title: Dashboard job failed: ${{ github.workflow }}" -H "Priority: high" -H "Tags: warning" \
-            -d "Open the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
-            "https://ntfy.sh/kfarris-models-47a9150568a2" || true

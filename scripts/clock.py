@@ -80,8 +80,7 @@ def dispatch(wf, extra, now):
 # ---- heartbeat (Dec 12 2026 stats review) ----
 # A dead Clock can't report itself, and the 30-min restart rides the same GitHub scheduler that ran 7-9 h late on
 # Dec 7-8. So each Clock watches the OTHER repo's Clock and this repo's Live Lines (dashboard only), every 30 min,
-# and sends one phone alert per problem per Clock run. Both repos are public, so the read needs no extra token.
-NTFY = "https://ntfy.sh/kfarris-models-47a9150568a2"
+# and sends one email per problem per Clock run. Both repos are public, so the read needs no extra token.
 OTHER = {"kfarris85/dashboard": "kfarris85/streak-board", "kfarris85/streak-board": "kfarris85/dashboard"}.get(REPO)
 alerted = set()
 
@@ -99,8 +98,8 @@ def alert(key, title, body):
     if key in alerted or DRY:
         return
     alerted.add(key)
-    subprocess.run(["curl", "-s", "-m", "20", "-H", f"Title: {title}", "-H", "Priority: high", "-H", "Tags: warning", "-d", body, NTFY],
-                   capture_output=True)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import notify
+    notify.email(title, body)
     print(f"heartbeat alert: {title}", flush=True)
 
 def heartbeat(now):

@@ -34,9 +34,3 @@ jobs:
       - name: Fail if the board couldn't be logged
         if: env.SNAP_FAILED == '1'
         run: exit 1
-      - name: Phone alert if this run failed
-        if: failure() || cancelled()
-        run: |
-          curl -s -m 20 -H "Title: Streak Board job failed: ${{ github.workflow }}" -H "Priority: high" -H "Tags: warning" \
-            -d "Open the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
-            "https://ntfy.sh/kfarris-models-47a9150568a2" || true

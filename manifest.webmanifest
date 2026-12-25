@@ -1,7 +1,7 @@
 {
   "name": "Streak Board",
   "short_name": "Streaks",
-  "description": "Kyle's prop streak board: hit rates, streaks, Kalshi lines, line moves and the slate.",
+  "description": "the owner's prop streak board: hit rates, streaks, Kalshi lines, line moves and the slate.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

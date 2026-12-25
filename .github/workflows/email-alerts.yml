@@ -1,0 +1,29 @@
+name: Email alerts
+# Emails the repo owner when a job fails or runs out of time (scripts/notify.py has the why). Run it by hand to send a test email.
+on:
+  workflow_run:
+    workflows:
+      - 'Streak Board Clock'
+      - 'Board export'
+      - 'Kalshi lines'
+      - 'Track record'
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  email:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_NAME: ${{ github.event.workflow_run.name }}
+          RUN_CONCL: ${{ github.event.workflow_run.conclusion }}
+          RUN_START: ${{ github.event.workflow_run.run_started_at }}
+          RUN_END: ${{ github.event.workflow_run.updated_at }}
+          RUN_ACTOR: ${{ github.event.workflow_run.triggering_actor.login }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: python3 -I scripts/notify.py ${{ github.event_name == 'workflow_dispatch' && '--hello' || '--run' }}

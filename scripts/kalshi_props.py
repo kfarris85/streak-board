@@ -62,7 +62,7 @@ def dollars(m, key):
     v = m.get(key)  # older field in cents
     return v / 100.0 if isinstance(v, (int, float)) else None
 
-FEE = 0.02   # Dec 23 2026: Kyle bets these through Coinbase, which charged 2c a contract on all three receipts he sent (26c, 30c, 38c)
+FEE = 0.02   # Dec 23 2026: the owner bets these through Coinbase, which charged 2c a contract on all three receipts he sent (26c, 30c, 38c)
 def with_fee(p):  # cost of one contract incl. the fee, as a probability
     if p is None or not (0 < p < 1): return None
     return min(0.99, p + FEE)

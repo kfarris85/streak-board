@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
-<script>/* Dec 13 2026: the new design is permanent (Kyle). The classic design is saved as classic.html. */try{document.documentElement.classList.add('nx');document.documentElement.setAttribute('data-theme',localStorage.getItem('mgc_theme')||'dark');}catch(e){document.documentElement.classList.add('nx');}</script>
+<script>/* Dec 13 2026: the new design is permanent (the owner). The classic design is saved as classic.html. */try{document.documentElement.classList.add('nx');document.documentElement.setAttribute('data-theme','dark');}catch(e){document.documentElement.classList.add('nx');}</script>
 <style>
 /* Same look as Model Game Center: sticky header, swipeable chip strips, panels on a muted background. */
 :root{
@@ -385,8 +385,6 @@ body.drawer .side{transform:none} body.drawer .scrim{opacity:1;pointer-events:au
 
 /* ===== Dec 13 2026: new design, soft launch (html.nx). Same switch as the Game Center: ?new=1 / ?new=0, shared storage. ===== */
 html.nx{--bg:#0A0F1C;--panel:#111A2C;--panel2:#18233A;--ink:#E8EDF5;--muted:#8C9AB3;--line:#1F2B44;--accent:#F5B544;--accent-soft:#2A2312;--good:#3DDC97;--good-soft:#0F2A22;--bad:#FF6B6B;--bad-soft:#3A1818;--warn:#F0A050;--warn-soft:#33240F;--purple:#B3A9FF;--purple-soft:#211E3D;--live:#FF4D5E;--home:#5CC8FF;--nx-side:#0D1424;--nx-hi:#18233A;--nx-hiink:#5CC8FF;--nx-feat:#121B30;--nx-featline:#24345A;--nx-sky:#5CC8FF;--nx-on:#0A0F1C;--f-display:"Inter Tight","Inter",system-ui,sans-serif;--f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
-html.nx[data-theme="light"]{--bg:#F4F6FA;--panel:#FFFFFF;--panel2:#EEF1F6;--ink:#0E1726;--muted:#566173;--line:#E2E7EF;--accent:#B45309;--accent-soft:#FDF1E1;--good:#12805C;--good-soft:#E3F4EC;--bad:#C62828;--bad-soft:#FBE5E5;--warn:#B45309;--warn-soft:#FFF1E0;--purple:#6D4BD8;--purple-soft:#F0EBFF;--live:#D6262F;--home:#1F5BFF;--nx-side:#FFFFFF;--nx-hi:#E8EEFF;--nx-hiink:#1F5BFF;--nx-feat:#FFFFFF;--nx-featline:#D5DCE7;--nx-sky:#1F5BFF;--nx-on:#FFFFFF;color-scheme:light}
-@media (prefers-color-scheme:light){html.nx[data-theme="auto"]{--bg:#F4F6FA;--panel:#FFFFFF;--panel2:#EEF1F6;--ink:#0E1726;--muted:#566173;--line:#E2E7EF;--accent:#B45309;--accent-soft:#FDF1E1;--good:#12805C;--good-soft:#E3F4EC;--bad:#C62828;--bad-soft:#FBE5E5;--warn:#B45309;--warn-soft:#FFF1E0;--purple:#6D4BD8;--purple-soft:#F0EBFF;--live:#D6262F;--home:#1F5BFF;--nx-side:#FFFFFF;--nx-hi:#E8EEFF;--nx-hiink:#1F5BFF;--nx-feat:#FFFFFF;--nx-featline:#D5DCE7;--nx-sky:#1F5BFF;--nx-on:#FFFFFF;color-scheme:light}}
 html.nx body{font-family:var(--f-body)}
 html.nx .bar{background:var(--nx-side)}
 html.nx .bar .hb{display:none}
@@ -489,7 +487,6 @@ html.nx #lgChips .chip .n,html.nx #slChips .chip .n{background:transparent;color
 .nx-sort{flex:1;max-width:340px;display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:10px}
 .nx-sort button{flex:1;min-height:36px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:600 12.5px var(--f-body);cursor:pointer}
 .nx-sort button[aria-pressed="true"]{background:var(--accent);color:#0A0F1C}
-html.nx[data-theme="light"] .nx-sort button[aria-pressed="true"]{color:#fff}
 .nx-fbtn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 13px var(--f-body);cursor:pointer}
 .nx-fbtn[aria-expanded="true"]{border-color:var(--accent)}
 .nx-fold{display:flex;flex-direction:column;gap:10px;padding:12px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.nx-fold[hidden]{display:none}
@@ -503,7 +500,6 @@ html.nx .nx-fold label:has(#sort){display:none}
 .nx-row>.lvt{grid-column:1/-1}
 .nx-ch{font:700 14px/1 var(--f-mono);padding:8px 7px;border-radius:8px;min-width:44px;text-align:center}
 .nx-ch.h0{color:#F87171;background:rgba(248,113,113,.15)}.nx-ch.h1{color:#FB923C;background:rgba(251,146,60,.15)}.nx-ch.h2{color:#FBBF24;background:rgba(251,191,36,.15)}.nx-ch.h3{color:#A3E635;background:rgba(163,230,53,.15)}.nx-ch.h4{color:#4ADE80;background:rgba(74,222,128,.16)}.nx-ch.h5{color:#0A0F1C;background:#22C55E}
-html.nx[data-theme="light"] .nx-ch.h0{color:#B91C1C}html.nx[data-theme="light"] .nx-ch.h1{color:#C2410C}html.nx[data-theme="light"] .nx-ch.h2{color:#A16207}html.nx[data-theme="light"] .nx-ch.h3{color:#4D7C0F}html.nx[data-theme="light"] .nx-ch.h4{color:#15803D}
 .nx-mid{display:flex;flex-direction:column;gap:3px;min-width:0}
 .nx-mid>b{font-size:14.5px;display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nx-mid>b .star{flex:none;padding:0 2px;margin:-6px 0;min-width:28px;min-height:28px}
@@ -792,8 +788,8 @@ function clusterCI(a){ const n=a.length; if(!n) return null; const h=a.filter(p=
   for(const x of a){ const k=x.lg+'|'+x.gid; const g=G.get(k)||{h:0,n:0}; g.h+=x.res==='hit'?1:0; g.n++; G.set(k,g); }
   const v=[...G.values()].reduce((t,g)=>t+(g.h-p*g.n)**2,0)/(n*n)*(G.size>1?G.size/(G.size-1):1), se=Math.sqrt(v);
   return {lo:Math.max(0,p-1.96*se),hi:Math.min(1,p+1.96*se),games:G.size}; }
-/* Dec 23 2026 (Kyle: "it doesn't seem accurate"): the streak math was right, but 92% of the board was measured against lines
-   the board set itself at the player's own average. Kyle bets through Coinbase, which routes to Kalshi, so the main line is Kalshi's; DraftKings' (data/dk.json, from ESPN's prop feed) is the price check,
+/* Dec 23 2026 (the owner: "it doesn't seem accurate"): the streak math was right, but 92% of the board was measured against lines
+   the board set itself at the player's own average. The owner bets through Coinbase, which routes to Kalshi, so the main line is Kalshi's; DraftKings' (data/dk.json, from ESPN's prop feed) is the price check,
    props only DraftKings lists get their own tab, props with neither sit on the Estimated tab with no odds or chance, and the record counts Kalshi lines only. */
 const REC_START='20261223';   // the record restarted here: real lines only
 const isReal=p=>!!p.book;
@@ -922,34 +918,7 @@ function applyModel(props){
   }
 }
 
-/* ---------------- book props (MoneyLine feed) ---------------- */
-function bookProps(mp){
-  const out={}; if(!mp||!mp.props) return out;
-  const walk=(o,ctx,depth)=>{
-    if(!o||typeof o!=='object'||depth>9) return;
-    if(Array.isArray(o)){ o.forEach(x=>walk(x,ctx,depth+1)); return; }
-    const book=o.bookmakerName||o.bookmakerId||ctx.book;
-    const mname=o.marketType||o.market||o.marketName||o.key||ctx.m;
-    if(Array.isArray(o.outcomes)){
-      for(const oc of o.outcomes){
-        const pl=oc.description||oc.participant||oc.playerName||oc.player||o.playerName||o.player||o.participant;
-        const side=/over/i.test(oc.name||oc.side||'')?'over':/under/i.test(oc.name||oc.side||'')?'under':(/yes/i.test(oc.name||'')?'over':null);
-        const pt=num(oc.point??oc.line??oc.handicap??o.mainPoint??o.point);
-        const price=num(oc.price??oc.odds);
-        const mk=(MK_RX.find(([rx])=>rx.test(String(mname||'')))||[])[1];
-        if(!pl||!side||pt==null||price==null||!mk||o.isAlternate) continue;
-        const k=normName(typeof pl==='string'?pl:pl.name)+'|'+mk;
-        const r=out[k]||(out[k]={line:pt,book:book||'book'});
-        if(r.line===pt&&r[side]==null) r[side]=price;
-      }
-      return;
-    }
-    for(const v of Object.values(o)) walk(v,{book,m:mname},depth+1);
-  };
-  walk(mp.props,{},0);
-  return out;
-}
-
+/* ---------------- Kalshi prop lines ---------------- */
 // Kalshi ladder ("25+" = Over 24.5); main line = rung priced closest to 50c. Written by scripts/kalshi_props.py.
 // Dec 23 2026: the file holds one entry per player and stat, not per game, so after a game ended its leftover in-game prices were
 // shown on his next one. Each rung's event ticker carries the game's date (KXNBAPTS-26DEC22DALGS): only that day's rungs count.
@@ -1600,7 +1569,7 @@ document.addEventListener('input',e=>{ const t=e.target;
   if(t.closest&&t.closest('#tools')) calcTools(); });
 
 /* ---------------- My Picks ---------------- */
-// Props Kyle stars on the board, kept in this browser (localStorage). Live numbers come from the same
+// Props the owner stars on the board, kept in this browser (localStorage). Live numbers come from the same
 // ESPN box-score poll as the board; finals grade themselves, or from the daily box scores if the page was closed.
 S.my=[]; try{ S.my=JSON.parse(store.get('my')||'[]')||[]; }catch(e){ S.my=[]; }
 const myKey=p=>[p.lg,p.game.id,p.pid,p.m.k,p.side].join('|');
@@ -1922,14 +1891,14 @@ function rebuild(){
 async function load(){
   $('#upd').textContent='Loading…'; $('#err').innerHTML='';
   const f=n=>soft(getJSON(DATA+n+'.json'));
-  const [slate,nb,nf,cf,inj,lines,picks,mp,kal,dk]=await Promise.all([
-    loadSlate(),box('nba'),box('nfl'),box('cfb'),f('injuries'),f('lines'),f('picks'),f('moneyline_props'),soft(getJSON('data/kalshi.json')),soft(getJSON('data/dk.json')),loadCal()]);   // Dec 24 2026: the graded record loads first, so the board never opens on uncorrected chances and false edges
+  const [slate,nb,nf,cf,inj,lines,picks,kal,dk]=await Promise.all([
+    loadSlate(),box('nba'),box('nfl'),box('cfb'),f('injuries'),f('lines'),f('picks'),soft(getJSON('data/kalshi.json')),soft(getJSON('data/dk.json')),loadCal()]);   // Dec 24 2026: the graded record loads first, so the board never opens on uncorrected chances and false edges
   const errs=[];
   S.slate=slate.length?slate:slateFromLines(lines,inj);
   if(!slate.length) errs.push('ESPN scoreboard didn\'t load, so the slate is built from your line history (no moneylines or live scores).');
   if(!nb.box&&!nf.box) errs.push('Couldn\'t reach the Game Center data feed. Check that the dashboard site is up.');
   S.picks=picks; S.moves=buildMoves(lines); S.inj=inj;
-  S.book=Object.assign(bookProps(mp),kalshiProps(kal)); S.kal=kal; if(dk){ const D=dkProps(dk); S.dk=D.by; S.dkP=D.pl; S.dkAt=new Date(dk.updated); }
+  S.book=kalshiProps(kal); S.kal=kal; if(dk){ const D=dkProps(dk); S.dk=D.by; S.dkP=D.pl; S.dkAt=new Date(dk.updated); }
   $('#tGames').textContent=S.slate.filter(g=>g.state!=='post').length;
   $('#tLines').textContent=Object.keys(S.moves.by).length;
   const stamp=[nb.box&&nb.box.updated,lines&&lines.updated].filter(Boolean).map(x=>new Date(x)).sort((x,y)=>y-x)[0];
@@ -1964,16 +1933,14 @@ const NXI={
   menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   chev:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
 };
-function nxTheme(){ try{ return localStorage.getItem('mgc_theme')||'dark'; }catch(e){ return 'dark'; } }
 function nxSide(){
   const side=$('#side'); if(!side) return;
-  const a=(nav,ic,label,extra)=>`<a href="#${nav}" data-nav="${nav}"><span class="ic">${NXI[ic]}</span>${label}${extra||''}</a>`, th=nxTheme();
+  const a=(nav,ic,label,extra)=>`<a href="#${nav}" data-nav="${nav}"><span class="ic">${NXI[ic]}</span>${label}${extra||''}</a>`;
   side.innerHTML=`<div class="nx-brand"><span class="nx-logo">${NXI.value.replace('M4 17l5-5 4 3 7-8','M5 19V9M10 19V5M15 19v-7M20 19V8')}</span>Streak Board</div>`
     +`<div class="nx-sw"><a href="${GC_URL}">Game Center</a><span class="on">Streak Board</span></div>`
     +a('board','board','Board')+a('slate','slate','Slate')+a('picks','picks','My Picks','<span class="myn"></span>')+a('value','value','Value')+a('tools','tools','Tools')
     +`<div class="nx-grp">Sports</div><div id="nxSports"></div>`
     +`<details class="nx-rs"${location.hash==='#record'?' open':''}><summary>Record &amp; calibration${NXI.chev}</summary>${a('record','value','Track record')}</details>`
-    +`<div class="nx-seg" role="group" aria-label="Theme">${[['dark','Dark'],['light','Light'],['auto','Auto']].map(([v,l])=>`<button type="button" data-nxtheme="${v}" aria-pressed="${th===v}">${l}</button>`).join('')}</div>`
     +`<div class="foot"><div id="upd2"></div>Stats only · not betting advice</div>`;
   const bb=document.createElement('nav'); bb.className='nxbb'; bb.id='nxbb'; bb.setAttribute('aria-label','Main');
   bb.innerHTML=`<a href="#board" data-nav="board">${NXI.board}Board</a><a href="#slate" data-nav="slate">${NXI.slate}Slate</a><a href="#picks" data-nav="picks">${NXI.picks}My Picks</a><a href="${GC_URL}">${NXI.gc}Game Center</a><button type="button" data-nxmenu="1">${NXI.menu}Menu</button>`;
@@ -1986,8 +1953,7 @@ function nxSports(){
   if(box.__h!==h){ box.innerHTML=h; box.__h=h; }
 }
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-nxtheme],[data-nxoff],[data-nxon],[data-nxlg],[data-nxmenu]'); if(!t) return;
-  if(t.dataset.nxtheme){ try{ localStorage.setItem('mgc_theme',t.dataset.nxtheme); }catch(_){} document.documentElement.setAttribute('data-theme',t.dataset.nxtheme); document.querySelectorAll('[data-nxtheme]').forEach(b=>b.setAttribute('aria-pressed',String(b===t))); return; }
+  const t=e.target.closest('[data-nxoff],[data-nxon],[data-nxlg],[data-nxmenu]'); if(!t) return;
   if(t.dataset.nxoff||t.dataset.nxon){ try{ localStorage.setItem('mgc_nx',t.dataset.nxon?'1':'0'); }catch(_){} location.replace(location.pathname+'?new='+(t.dataset.nxon?'1':'0')+location.hash); return; }
   if(t.dataset.nxlg){ S.lg=t.dataset.nxlg; store.set('lg',S.lg); S.shown=25; S.gameF=null; document.body.classList.remove('drawer'); if(location.hash&&location.hash!=='#board') location.hash='#board'; renderControls(); renderBoard(); return; }
   if(t.dataset.nxmenu){ document.body.classList.toggle('drawer'); return; }
@@ -2009,7 +1975,7 @@ function nxTop(){
   h+=`<div class="nx-fp">${card(long,'Longest streak on the board',long.streak,'straight')}${hi!==long?card(hi,'Highest chance',Math.round(hi.pStreak*100),'% chance'):''}</div>`;
   return h;
 }
-/* Dec 13 2026: Board = design A (clean list), Slate = design B (by game), Kyle approved the mockups.
+/* Dec 13 2026: Board = design A (clean list), Slate = design B (by game), the owner approved the mockups.
    One header (title, record, How it works), one honesty line (does any priced prop beat its Kalshi price today?),
    sport tabs, one Sort switch + a Filters button (everything else folds into Filters). Rows: chance chip red -> green,
    player, prop, game, streak and his last 10 vs the line; tap for the price check and the full detail. */
@@ -2193,7 +2159,7 @@ window.__MO_CFG={
   flip:[{list:'.nx-list',item:'.nx-row'}],
   skel:'.board.empty,#recordOut .empty,#slateOut .empty'
 };
-/* Dec 13 2026 (Kyle: "do them all"): motion layer, shared by the Game Center and the Streak Board.
+/* Dec 13 2026 (the owner: "do them all"): motion layer, shared by the Game Center and the Streak Board.
    Watches the page for re-renders and animates only what changed: scores roll and their card flashes, new cards ease in,
    % numbers count up and bars fill the first time they appear, live bars and markers glide to new values, cover / hit
    status flips, new ticker panels slide in, sorted rows glide to their new spots, "Loading…" turns into a shimmer.
