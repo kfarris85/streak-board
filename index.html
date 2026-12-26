@@ -498,6 +498,7 @@ html.nx .nx-fold label:has(#sort){display:none}
 .nx-row:hover{background:color-mix(in srgb,var(--panel2) 50%,transparent)}
 .nx-row.open{background:var(--panel2)}
 .nx-row>.lvt{grid-column:1/-1}
+.nx-rt .nx-tst{color:var(--purple,#b79cff)}
 .nx-ch{font:700 14px/1 var(--f-mono);padding:8px 7px;border-radius:8px;min-width:44px;text-align:center}
 .nx-ch.h0{color:#F87171;background:rgba(248,113,113,.15)}.nx-ch.h1{color:#FB923C;background:rgba(251,146,60,.15)}.nx-ch.h2{color:#FBBF24;background:rgba(251,191,36,.15)}.nx-ch.h3{color:#A3E635;background:rgba(163,230,53,.15)}.nx-ch.h4{color:#4ADE80;background:rgba(74,222,128,.16)}.nx-ch.h5{color:#0A0F1C;background:#22C55E}
 .nx-mid{display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -946,6 +947,45 @@ function dkProps(d){
   return {by,pl};
 }
 /* ---------------- the board ---------------- */
+/* Dec 26 2026: TEST projection (shown and logged next to the hit rates; never moves the chance, the sort or a pick).
+   Expected usage (recent games weighted) x per-use rate (pulled toward his position's average) x what this defense allows his position
+   x a bump for regulars listed out, through a negative binomial, then calibrated. Settings per market were tuned on early-season games
+   and scored on later ones: better than the board's own number in NBA, CBB, NHL (not saves) and MLB (not outs). NFL and college football
+   tested no better or worse, so they have no test number. On 4,990 NBA props at Kalshi's lines (Dec 12-25) log loss was 0.689 vs 0.700
+   for the old projection and 0.676 for Kalshi: better than ours, still behind the market. scripts/track.py grades it every day.
+   [usage half-life in games (0 = whole season), rate half-life, pull to position avg in games, defense shrink in games, defense strength,
+    teammate-out bump, spread, calibration a, b] */
+const TP={
+  nba:{pts:[8,0,0,20,0.5,0.8,5,0.004,0.972],reb:[4,30,1,10,0.5,0.15,12,-0.042,1.086],ast:[8,0,3,20,0.25,0.6,20,-0.03,1.002],tpm:[4,0,1,40,0.25,0.8,5,0.001,1.134],pra:[8,0,0,10,0.25,0.6,8,-0.025,1.093],pr:[8,0,0,20,0.25,0.45,8,-0.035,1.016],pa:[8,30,0,20,0.5,0.6,8,-0.053,1.006],ra:[8,0,3,20,0.5,0.3,20,-0.047,1.028]},
+  cbb:{pts:[8,12,1,8,0.5,0.8,5,-0.018,0.944],reb:[8,0,3,8,0.5,0.3,8,-0.041,1.028],ast:[8,0,3,5,0.5,0.8,8,-0.008,0.938],tpm:[4,12,1,10,0.5,0.6,3,0.012,1.036],pra:[8,12,1,5,0.5,0.6,8,-0.022,0.935],pr:[4,12,1,5,0.5,0.8,5,0.007,1.015],pa:[4,30,1,5,0.5,0.8,5,-0.011,0.964]},
+  nhl:{sog:[8,30,6,8,0.5,0.0,35,0.004,1.026],pts:[0,30,12,40,0.75,0.0,1000,0.096,1.155],ast:[0,12,12,40,0.75,0.0,1000,0.189,1.168]},
+  mlb:{hits:[8,30,25,40,0.75,0.0,1000,0.09,0.968],hrr:[0,12,25,20,0.75,0.0,2,-0.007,0.917],rbi:[0,30,25,40,1,0.0,0.7,-0.149,0.81],runs:[0,30,25,10,0.5,0.0,1000,-0.038,0.865],hr:[8,30,25,40,0.25,0.0,1000,-0.158,0.89],ks:[8,30,3,20,0.75,0.0,1000,0.036,0.979],er:[8,30,6,40,0.5,0.0,5,0.037,0.967],ha:[4,5,6,40,0.5,0.0,1000,0.12,1.064]}};
+const tpBucket=(lg,pos)=>{ const p=(pos||'').toUpperCase(); return lg==='mlb'?(p==='SP'||p==='RP'?p:'B'):lg==='nhl'?(p==='G'||p==='D'?p:'F'):(p&&'GFC'.includes(p[0])?p[0]:'F'); };
+const tpUse=(lg,k)=>lg==='mlb'?(['ks','er','ha'].includes(k)?r=>r[9]:r=>r[2]):r=>r[2];
+function tpIndex(lg,games,gids){           // league rates and what each defense allows, by position, from the box scores
+  if(!TP[lg]) return null;
+  const lgR={}, opp={}, teamG={}, ms=MK[lg].filter(M=>TP[lg][M.k]);
+  for(const gid of gids) for(const [tid,T] of Object.entries(games[gid].t||{})){
+    const rows=(T.p||[]).map(r=>r.map((x,i)=>i<2?x:(+x||0))), by={};
+    for(const r of rows){ const b=tpBucket(lg,r[1]); (by[b]||(by[b]=[])).push(r); }
+    for(const [b,rs] of Object.entries(by)) for(const M of ms){ const uf=tpUse(lg,M.k), k=M.k+'|'+b, L=lgR[k]||(lgR[k]=[0,0,0]), O=opp[k+'|'+T.opp]||(opp[k+'|'+T.opp]=[0,0]);
+      let s=0; for(const r of rs){ const v=M.f(r); s+=v; L[1]+=uf(r); } L[0]+=s; L[2]++; O[0]+=s; O[1]++; }
+    (teamG[tid]||(teamG[tid]=[])).push(rows);
+  }
+  return {lg,lgR,opp,teamG};
+}
+function tpMu(ix,M,pos,rows,oppId,tid,outs,logs){   // rows = his box rows in date order; outs = regulars listed out tonight
+  const t=ix&&TP[ix.lg][M.k]; if(!t) return null;
+  const [hu,hr,m,c,w,g]=t, b=tpBucket(ix.lg,pos), uf=tpUse(ix.lg,M.k), H=ix.lg==='mlb'?rows.filter(r=>tpBucket('mlb',r[1])===b):rows, L=ix.lgR[M.k+'|'+b];
+  if(!H.length||!L||!(L[1]>0)||L[2]<20||!(L[0]>0)) return null;
+  let a=0,aw=0,n=0,d=0,us=0; H.forEach((r,i)=>{ const age=H.length-1-i, u=uf(r), x=hu?Math.pow(.5,age/hu):1, y=hr?Math.pow(.5,age/hr):1; a+=x*u; aw+=x; n+=y*M.f(r); d+=y*u; us+=u; });
+  if(!(us>0)) return null; const um=us/H.length, rate=(n+m*um*L[0]/L[1])/(d+m*um), lm=L[0]/L[2], O=ix.opp[M.k+'|'+b+'|'+oppId]||[0,0];
+  let vac=0; if(g&&outs&&outs.length){ const rec=(ix.teamG[tid]||[]).slice(-5), sum=q=>q.reduce((s,r)=>s+M.f(r),0), tm=mean(rec.map(sum));
+    if(rec.length>=4&&tm>0) for(const pid of outs){ const fr=rec.filter(q=>q.some(r=>String(r[0])===String(pid))).length/rec.length, h=(logs[pid]||[]).map(x=>x.r).slice(-10);
+      if(fr&&(logs[pid]||[]).length>=4&&mean(h.map(r=>r[2]))>=15) vac+=fr*sum(h)/h.length/tm; } }
+  return Math.max(a/aw*rate*Math.pow(clamp((O[0]+c*lm)/((O[1]+c)*lm),.5,2),w)*(1+g*vac),.05);
+}
+function tpOver(lg,k,mu,line){ const t=TP[lg][k], o=clamp(nbOver(mu,t[6],line),.03,.97); return clamp(1/(1+Math.exp(-(t[7]+t[8]*Math.log(o/(1-o))))),.03,.97); }
 function buildBoard(lg,box,dvp,inj,slate,book){
   const out=[]; if(!box||!box.games) return {out,checked:0};
   const now=Date.now();
@@ -988,6 +1028,9 @@ function buildBoard(lg,box,dvp,inj,slate,book){
   for(const v of Object.values(IP)){ if(!/out|doubt|injured reserve|suspend/i.test(v.status||'')) continue;
     const km=(keyMates[v.teamId]||[]).find(k=>normName(k.name)===normName(v.name)); if(km) (outTonight[v.teamId]||(outTonight[v.teamId]=new Set())).add(km.pid); }
   CTX[lg]={teamG,keyMates,outTonight,names:box.names||{}};
+  const tpx=tpIndex(lg,box.games,gids), tpOut={};   // tid -> everyone listed Out/Doubtful (the test projection wants regulars, not just stars)
+  if(tpx&&BBL(lg)){ const st={}; for(const v of Object.values(IP)) if(/out|doubt|injured reserve|suspend/i.test(v.status||'')) st[v.teamId+'|'+normName(v.name)]=1;
+    for(const [pid,L] of Object.entries(logs)){ const t=L[L.length-1].tid; if(st[t+'|'+normName((box.names||{})[pid])]) (tpOut[t]||(tpOut[t]=[])).push(pid); } }
   const DV=(dvp&&dvp.teams)||{};
   let checked=0;
   for(const [pid,L] of Object.entries(logs)){
@@ -1041,6 +1084,7 @@ function buildBoard(lg,box,dvp,inj,slate,book){
       if(NBK[lg]&&NBK[lg][M.k]!=null&&USEF[lg]){ const uf=USEF[lg](M.k), mins=LL.map(x=>uf(x.r)), sm=a=>a.reduce((t,v)=>t+v,0), n10=mins.slice(-10);
         if(sm(mins)>0){ use5=mean(mins.slice(-5)); useS=mean(mins); }
         if(sm(mins)>0&&sm(n10)>0){ mu=Math.max((.5*mean(mins.slice(-5))+.5*mean(mins))*(.6*sm(vals)/sm(mins)+.4*sm(vals.slice(-10))/sm(n10))*F,.05); nbk=NBK[lg][M.k]; } }
+      const tmu=tpMu(tpx,M,pos,L.map(x=>x.r),nx.opp.id,last.tid,tpOut[last.tid],logs), tov=tmu==null?null:tpOver(lg,M.k,tmu,line);
       for(const side of (M.overOnly?['over']:['over','under'])){
         const hitF=v=>side==='over'?v>line:v<line;
         const h=vals.map(hitF), l10=h.slice(-10), l5=h.slice(-5);
@@ -1065,7 +1109,7 @@ function buildBoard(lg,box,dvp,inj,slate,book){
         score-=Math.max(0,(price!=null?amToProb(price):p)-.70)*120; // heavy chalk sinks
         out.push({lg,pid,name,pos:bucket,team:nx.me.abbr||abbr[last.tid],opp:nx.opp.abbr,oppName:nx.opp.name||nx.opp.abbr,oppLogo:nx.opp.logo||'',home:nx.home,game:nx.g,m:M,side,line,book:bk?bk.book:null,dkl:dk?dk.line:null,opened:dk?dk.open:null,alt,dkp,price,fair:probToAm(p),p,pStreak,mp,live,
           edge:price!=null?p-amToProb(price):null,gap,r10,r5,rs,n:vals.length,streak,score,proj,seasonM,l5M,rank,rankN,inj:st,
-          vals,sd,mu,nbk,use5,useS,glog,mAvg,oppId:nx.opp.id,tid:last.tid,role,wo:outs.length?withoutFor(lg,pid,last.tid,outs,glog,vals,line,side):null,rungs:kal&&kal.rungs||null,last10:L.slice(-10).map(x=>({v:M.f(x.r),opp:abbr[x.opp]||'',d:x.d})),dots:l10});
+          vals,sd,mu,nbk,tmu,tp:tov==null?null:side==='over'?tov:1-tov,use5,useS,glog,mAvg,oppId:nx.opp.id,tid:last.tid,role,wo:outs.length?withoutFor(lg,pid,last.tid,outs,glog,vals,line,side):null,rungs:kal&&kal.rungs||null,last10:L.slice(-10).map(x=>({v:M.f(x.r),opp:abbr[x.opp]||'',d:x.d})),dots:l10});
       }
     }
   }
@@ -1281,6 +1325,7 @@ const barsH=p=>{ const v=(p.vals||[]).slice(-15); if(v.length<3) return dotsH(p)
 const USE_LB={nba:'min',cbb:'min',nhl:'TOI',nfl:'touches'};
 const useH=p=>p.use5==null||!USE_LB[p.lg]||(p.lg==='nfl'&&/^(pass|cmp)/.test(p.m.k))?'':(()=>{ const d=p.use5-p.useS, f=x=>x.toFixed(p.lg==='nfl'?1:1);
   return `<span class="use${Math.abs(d)>=.1*p.useS?(d>0?' up':' dn'):''}" title="${USE_LB[p.lg]==='min'?'Minutes':USE_LB[p.lg]==='TOI'?'Time on ice':'Carries + targets'}: last 5 vs season">${f(p.use5)} ${USE_LB[p.lg]} L5 · ${f(p.useS)} szn${Math.abs(d)>=.1*p.useS?(d>0?' ▲':' ▼'):''}</span>`; })();
+const testH=p=>p.tp==null?'':`<span class="use tst" title="Test projection: ${p.tmu.toFixed(1)} ${esc(p.m.lb)}, ${pct(p.tp)} to go ${p.side} ${p.line}. Being graded; it doesn't change the chance or the picks.">TEST proj ${p.tmu.toFixed(1)} · ${pct(p.tp)}</span>`;
 const chanceCell=p=>{ if(!isReal(p)) return `<b>${pct(p.r10)}</b><small>L10 · est. line</small>`; const e=edgeOf(p);
   return `<b>${pct(p.pStreak)}</b><small>${e!=null?`${esc(p.book)} ${pct(p.mp)} · <span class="${p.gap||Math.abs(e)>.25?'':e>=.05?'eg':e<=-.05?'eb':''}">${e>=0?'+':''}${Math.round(100*e)}${p.gap||Math.abs(e)>.25?' ?':''}</span>`:'model chance'}</small>`; };
 const modelTag=p=>p.model&&p.model.agree?`<span class="tag mdl" title="${p.model.txt}">✓ model</span>`:p.model&&p.model.against?`<span class="tag mdlx" title="${p.model.txt}">model ✗</span>`:'';
@@ -1403,6 +1448,7 @@ function detail(p){
       <div><b>${p.seasonM.toFixed(1)}</b><span>season avg (${p.n} g)</span></div>
       <div><b>${p.l5M.toFixed(1)}</b><span>last 5 avg</span></div>
       <div><b>${pct(p.r5)} · ${pct(p.r10)} · ${pct(p.rs)}</b><span>hit L5 · L10 · season</span></div>
+      ${p.tp!=null?`<div><b>${p.tmu.toFixed(1)} · ${pct(p.tp)}</b><span>test projection · chance</span></div>`:''}
       ${isReal(p)?`<div><b>${Math.round(p.p*100)}%</b><span>model chance</span></div>
       <div><b>${amTxt(p.fair)}</b><span>fair odds${p.edge!=null?` · edge ${(p.edge*100).toFixed(1)}%`:''}</span></div>`:''}
     </div>
@@ -1455,7 +1501,7 @@ function renderBoard(){
         <div class="pk"><div class="mk">${esc(p.m.lb)} ${lnTag(p)}</div>${lnH(p)}</div>
         <div class="od">${oddsCell(p)}</div>
         <div class="hit">${chanceCell(p)}</div>
-        <div class="form">${barsH(p)}<span class="stk">${pct(p.r10)} L10${p.streak>=2?' · 🔥 '+p.streak:''}</span>${useH(p)}${matchTag(p)}</div>
+        <div class="form">${barsH(p)}<span class="stk">${pct(p.r10)} L10${p.streak>=2?' · 🔥 '+p.streak:''}</span>${useH(p)}${testH(p)}${matchTag(p)}</div>
         ${liveH(p)}${altsH(p)}
       </div>${op?detail(p):''}`; });
     h+='</div>';
@@ -1465,7 +1511,7 @@ function renderBoard(){
       h+=`<div class="card${op?' open':''}${onFire(p)?' fire':''}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
         <div class="top"><div class="pl"><b>${starH(p)}${String(i+1).padStart(2,'0')} · ${esc(p.name)}${onFire(p)?' <span class="tag fire-t">ON FIRE</span>':''}</b><small>${meta(p)}</small></div><div class="hit" style="text-align:right">${chanceCell(p)}</div></div>
         <div class="big"><div class="pk"><div class="mk">${esc(p.m.lb)} ${lnTag(p)}</div>${lnH(p)}</div><div class="od" style="text-align:right">${oddsCell(p)}</div></div>
-        <div class="form cf">${barsH(p)}<span class="stk">${pct(p.r10)} L10${p.streak>=2?' · 🔥 '+p.streak:''}</span>${useH(p)}${matchTag(p)}</div>
+        <div class="form cf">${barsH(p)}<span class="stk">${pct(p.r10)} L10${p.streak>=2?' · 🔥 '+p.streak:''}</span>${useH(p)}${testH(p)}${matchTag(p)}</div>
         ${liveH(p)}${altsH(p,'in-card')}${op?detail(p):''}</div>`; });
     h+='</div>';
   }
@@ -1702,6 +1748,15 @@ function renderSlate(){
 }
 
 /* ---------------- render: track record ---------------- */
+function testBoxHTML(){          // the test projection's own report card (scripts/track.py test_score)
+  const M=S.mlog, L=M&&M.leagues, ks=L?['all','nba','cbb','nhl','mlb'].filter(k=>L[k]&&L[k].test):[];
+  const row=k=>{ const e=L[k].test, b=e.edge5;
+    return `<tr><td>${k==='all'?'All':esc(LGS[k].label)}<small style="display:block;color:var(--muted)">${e.n} props · ${e.days} day${e.days===1?'':'s'}</small></td>
+      <td class="n">${e.test_ll<e.market_ll?'<b class="ok">test closer</b>':'market closer'}<small style="display:block;color:var(--muted)">${e.test_ll.toFixed(3)} vs ${e.market_ll.toFixed(3)} · old ${e.model_ll.toFixed(3)}</small></td>
+      <td class="c">${b?`5+ pt edge: ${b.won}-${b.n-b.won}, ${b.roi>=0?'+':''}${b.roi}%`:'—'}<small style="display:block;color:var(--muted)">${e.proven?'<b class="ok">proven</b>':'not proven'}</small></td></tr>`; };
+  return `<div class="rbox" style="margin-bottom:10px"><h4>Test projection vs the market</h4>${ks.length?`<table class="rt">${ks.map(row).join('')}</table>`:'<p class="note" style="margin:0">Nothing graded yet. Logging starts with the next 10:30 AM run.</p>'}
+    <p class="note" style="margin:6px 0 0">Playing time x rate x defense, on NBA, college hoops, NHL and MLB props. It never changes a chance or a pick. "Proven" takes 150+ graded bets over 10+ days with the 95% range above break-even after the fee.</p></div>`;
+}
 S.rcRange=store.get('rcRange2')||'new';
 async function loadRecord(force){
   if(S.track&&!force&&Date.now()-S.trackAt<10*60e3){ renderRecord(); return; }
@@ -1755,7 +1810,7 @@ function renderRecord(){
   const rk=p=>(p.ranks&&(p.ranks[p.lg]||p.ranks.all))||99;
   const stB=p=>p.streak>=8?'8+ straight':p.streak>=6?'6-7 straight':p.streak>=4?'4-5 straight':'3 straight';
   const prB=p=>{ const q=prob(p.price!=null?p.price:p.fair); return q==null?null:q>=.667?'-200 or shorter':q>=.565?'-130 to -199':q>=.5?'-100 to -129':'plus money'; };
-  let h=tiles+marketTestHTML()+'<div class="rgrid">';
+  let h=tiles+marketTestHTML()+testBoxHTML()+'<div class="rgrid">';
   // Dec 12 2026: results by the board version that made the pick (chance calibration started Dec 13 logs)
   const verOf=p=>p.bv?p.bv:(p.logged||'')<CAL_START?'Before calibration (to Dec 12)':'Calibrated, unstamped';
   h+=table('By board version',by(verOf));
@@ -2010,7 +2065,7 @@ function nxRow(p,byP){
   return `<div class="nx-row${op?' open':''}${fire?' fire':''}" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}">
     ${real?`<span class="nx-ch h${nxHK(p.pStreak)}">${pct(p.pStreak)}</span>`:'<span class="nx-ch est">est</span>'}
     <span class="nx-mid"><b>${starH(p)}${esc(p.name)}</b><span class="nx-pk mono">${p.side==='over'?'Over':'Under'} ${p.line} ${esc(p.m.lb)} ${book}</span><span class="nx-mt">${esc(p.team)} ${p.home?'vs':'@'} ${esc(p.opp)} · ${when}${/quest|prob|day/i.test(p.inj||'')?` <span class="tag q">${esc(p.inj[0])}</span>`:''}</span>${p.alt?`<span class="nx-alt">${altTxt(p)}</span>`:''}</span>
-    <span class="nx-rt"><b class="${fire?'fire':''}">${p.streak===1?'1 straight':p.streak+' straight'}</b>${nxSegH(L)}<small class="mono">${L.n}/${L.of} last ${L.of}</small></span>
+    <span class="nx-rt"><b class="${fire?'fire':''}">${p.streak===1?'1 straight':p.streak+' straight'}</b>${nxSegH(L)}<small class="mono">${L.n}/${L.of} last ${L.of}</small>${p.tp!=null?`<small class="mono nx-tst" title="Test projection: ${p.tmu.toFixed(1)} ${esc(p.m.lb)}. Being graded; it doesn't change the chance or the picks.">test ${pct(p.tp)}</small>`:''}</span>
     ${liveH(p)}
   </div>${op?`<div class="nx-open">${chk}<div class="nx-tags">${matchTag(p)}${useH(p)}</div>${alts}${detail(p)}</div>`:''}`;
 }
@@ -2030,7 +2085,7 @@ function nxBoard(){
   const shown=list.slice(0,S.shown);
   h+=`<div class="nx-list">${shown.map(p=>nxRow(p,byP)).join('')}</div>`;
   if(list.length>S.shown) h+=`<div class="more"><button class="btn" id="moreBtn">Show ${Math.min(25,list.length-S.shown)} more players (${list.length-S.shown} left)</button></div>`;
-  h+=S.src==='est'?'':`<p class="nx-foot">Color = the chance it hits, red → green. Bars = his last 10 games against tonight's line (green = cleared it). Tap a prop for the price check.</p>`;
+  h+=S.src==='est'?'':`<p class="nx-foot">Color = the chance it hits, red → green. Bars = his last 10 games against tonight's line (green = cleared it). Test = the new projection's chance, being graded, not part of any pick. Tap a prop for the price check.</p>`;
   if(shown.some(p=>p.game.state!=='pre'&&!S.live[p.lg+p.game.id]&&Date.now()-(S.liveTry[p.lg+p.game.id]||0)>60e3)) setTimeout(pollLive,50);
   out.innerHTML=(S.gameF||S.q?'':heatersNX())+h;
 }

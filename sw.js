@@ -1,6 +1,6 @@
 // Streak Board service worker: installable, and opens with the last data it saw when signal is bad.
 // Network first for this site (always fresh online); outside sites (ESPN) are never touched.
-const CACHE = 'sb-v138';
+const CACHE = 'sb-v139';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 // only this app's old copies go: the dashboard (gc-*) and War Room (mr-*) keep theirs at the same address

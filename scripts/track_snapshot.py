@@ -59,7 +59,8 @@ MARKET_JS = """() => {
     const k = [ymd(p.game.date), p.lg, p.game.id, p.pid, p.m.k, p.line].join('|'), ov = p.side === 'over';
     const r = rows[k] || (rows[k] = {k, t: p.game.date.toISOString(), lg: p.lg, gid: p.game.id, pid: p.pid, name: p.name, mk: p.m.k, bk: p.book,
       line: p.line, po: +(ov ? (p.pOwn ?? p.pStreak) : 1 - (p.pOwn ?? p.pStreak)).toFixed(3), mo: +(ov ? p.mp : 1 - p.mp).toFixed(3),
-      mu: p.mu == null ? null : +p.mu.toFixed(2), proj: +p.proj.toFixed(2), ao: null, au: null});
+      mu: p.mu == null ? null : +p.mu.toFixed(2), proj: +p.proj.toFixed(2),
+      tmu: p.tmu == null ? null : +p.tmu.toFixed(2), tp: p.tp == null ? null : +(ov ? p.tp : 1 - p.tp).toFixed(3), ao: null, au: null});
     r[ov ? 'ao' : 'au'] = p.price;
   }
   return Object.values(rows);

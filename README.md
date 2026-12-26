@@ -11,6 +11,7 @@ Live: https://kfarris85.github.io/streak-board/
 - Props no book lists (all college props) sit on the **Estimated** tab at a line set from the player's own average: no odds, no picks, not in the record.
 - Track record restarted Dec 23 2026 on Kalshi lines only (`REC_START`); the old one is still on the Record page.
 - Self-learning: every day the board refits its chance on the graded picks, and re-measures on every priced prop (`data/mlog/`) how much to trust the model over the price. Right now that is 0%, so the chance is the market's. It rises by itself if the model starts winning.
+- Test projection (Dec 26 2026): expected playing time x rate x defense x teammates out, shown as TEST on NBA, college basketball, NHL (not saves) and MLB (not outs) props. Logged (`tp` in `data/mlog/`) and graded daily on the Record page. It never changes a chance, the sort or a pick. NFL and college football tested no better, so they don't have it. Settings: `TP` in index.html.
 - Slate: ESPN scoreboard (DraftKings odds).
 
 Statistical info, not betting advice.

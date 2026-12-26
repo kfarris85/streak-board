@@ -107,6 +107,30 @@ for f in sorted(x for x in os.listdir(MDIR) if x[:8].isdigit())[-5:]:   # grade 
     json.dump(M, open(path, "w"), separators=(",", ":"))
     log(f"market log {f}: graded {n}, {len(M['rows'])} rows")
 
+def test_score(R, ll, dec):
+    """Dec 26 2026: grade the test projection (tp = its over chance) on the same props as the model and the market.
+    Informational only: nothing on the board reads it to set a chance or a pick. "proven" needs 150+ graded bets
+    (5+ pt edge, at the price with the fee) over 10+ days, with the 95% range (resampling whole days) above break-even."""
+    if not R: return None
+    import random
+    n = len(R); blend = lambda w: round(sum(ll(r["mo"] + w * (r["tp"] - r["mo"]), r["o"]) for r in R) / n, 5)
+    ws = {w: blend(w) for w in (0, .05, .1, .2, .3, .5, 1)}
+    e = {"n": n, "days": len({r["k"][:8] for r in R}), "test_ll": round(ws[1], 4), "market_ll": round(ws[0], 4),
+         "model_ll": round(sum(ll(r["po"], r["o"]) for r in R) / n, 4), "best_w": min(ws, key=ws.get), "proven": False}
+    by = {}
+    for r in R:
+        for side, p, a, won in (("over", r["tp"] - r["mo"], r.get("ao"), r["o"] == 1), ("under", r["mo"] - r["tp"], r.get("au"), r["o"] == 0)):
+            if p >= .05 and a is not None: by.setdefault(r["k"][:8], []).append(dec(a) - 1 if won else -1)
+    B = [b for v in by.values() for b in v]
+    if B:
+        rng = random.Random(1); D = list(by.values()); sims = []
+        for _ in range(2000):
+            q = [b for d in rng.choices(D, k=len(D)) for b in d]; sims.append(sum(q) / len(q))
+        sims.sort()
+        e["edge5"] = {"n": len(B), "won": sum(b > 0 for b in B), "roi": round(100 * sum(B) / len(B), 1), "lo": round(100 * sims[50], 1), "hi": round(100 * sims[1949], 1)}
+        e["proven"] = len(B) >= 150 and len(D) >= 10 and sims[50] > 0
+    return e
+
 def market_summary():
     import math
     rows = [r for f in sorted(os.listdir(MDIR)) if f[:8].isdigit() for r in json.load(open(os.path.join(MDIR, f)))["rows"] if r.get("o") in (0, 1)]
@@ -126,6 +150,8 @@ def market_summary():
                 if r["po"] - r["mo"] >= th and r.get("ao") is not None: bets.append(dec(r["ao"]) - 1 if r["o"] == 1 else -1)
                 elif r["mo"] - r["po"] >= th and r.get("au") is not None: bets.append(dec(r["au"]) - 1 if r["o"] == 0 else -1)
             if bets: e[f"edge{int(th * 100)}"] = {"n": len(bets), "won": sum(b > 0 for b in bets), "roi": round(100 * sum(bets) / len(bets), 1)}
+        t = test_score([r for r in R if r.get("tp") is not None], ll, dec)
+        if t: e["test"] = t
         out[lg] = e
     return {"updated": NOW.isoformat(timespec="seconds"), "since": min((r["t"][:10] for r in rows), default=None), "leagues": out}
 json.dump(market_summary(), open(os.path.join(MDIR, "summary.json"), "w"), indent=1)
