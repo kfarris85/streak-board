@@ -109,14 +109,21 @@ for f in sorted(x for x in os.listdir(MDIR) if x[:8].isdigit())[-5:]:   # grade 
 
 def test_score(R, ll, dec):
     """Dec 26 2026: grade the test projection (tp = its over chance) on the same props as the model and the market.
-    Informational only: nothing on the board reads it to set a chance or a pick. "proven" needs 150+ graded bets
-    (5+ pt edge, at the price with the fee) over 10+ days, with the 95% range (resampling whole days) above break-even."""
+    "proven" (per league, re-checked every day) needs 150+ graded bets (5+ pt edge, at the price with the fee) over 21+ days with the
+    95% range (resampling whole days) above break-even, AND blending it in must beat the market's own number with 95% confidence.
+    Only then does the page give it weight (use_w, pulled toward 0 on small samples). It drops back to 0 when it stops qualifying."""
     if not R: return None
     import random
     n = len(R); blend = lambda w: round(sum(ll(r["mo"] + w * (r["tp"] - r["mo"]), r["o"]) for r in R) / n, 5)
     ws = {w: blend(w) for w in (0, .05, .1, .2, .3, .5, 1)}
     e = {"n": n, "days": len({r["k"][:8] for r in R}), "test_ll": round(ws[1], 4), "market_ll": round(ws[0], 4),
-         "model_ll": round(sum(ll(r["po"], r["o"]) for r in R) / n, 4), "best_w": min(ws, key=ws.get), "proven": False}
+         "model_ll": round(sum(ll(r["po"], r["o"]) for r in R) / n, 4), "best_w": min(ws, key=ws.get), "use_w": 0, "proven": False}
+    w = e["best_w"]; gd = {}
+    for r in R: gd.setdefault(r["k"][:8], []).append(ll(r["mo"], r["o"]) - ll(r["mo"] + w * (r["tp"] - r["mo"]), r["o"]))
+    rg = random.Random(2); G = [(sum(v), len(v)) for v in gd.values()]; gs = []
+    for _ in range(2000):
+        q = rg.choices(G, k=len(G)); gs.append(sum(a for a, _ in q) / sum(c for _, c in q))
+    gs.sort(); blend_ok = w > 0 and gs[50] > 0
     by = {}
     for r in R:
         for side, p, a, won in (("over", r["tp"] - r["mo"], r.get("ao"), r["o"] == 1), ("under", r["mo"] - r["tp"], r.get("au"), r["o"] == 0)):
@@ -128,7 +135,8 @@ def test_score(R, ll, dec):
             q = [b for d in rng.choices(D, k=len(D)) for b in d]; sims.append(sum(q) / len(q))
         sims.sort()
         e["edge5"] = {"n": len(B), "won": sum(b > 0 for b in B), "roi": round(100 * sum(B) / len(B), 1), "lo": round(100 * sims[50], 1), "hi": round(100 * sims[1949], 1)}
-        e["proven"] = len(B) >= 150 and len(D) >= 10 and sims[50] > 0
+        e["proven"] = len(B) >= 150 and len(D) >= 21 and sims[50] > 0 and blend_ok
+        if e["proven"]: e["use_w"] = round(min(.5, w * n / (n + 2000)), 3)
     return e
 
 def market_summary():

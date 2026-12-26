@@ -7,6 +7,7 @@ on:
       - 'Board export'
       - 'Kalshi lines'
       - 'Track record'
+      - 'Tune projection'
     types: [completed]
   workflow_dispatch:
 permissions:

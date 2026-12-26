@@ -1,0 +1,32 @@
+name: Tune projection
+# Monday 6:10 AM Central (CST), after the overnight box scores: re-fit the test projection's settings on new games and keep only
+# the changes that beat the current ones on recent games the fit never saw (scripts/tune.py -> data/tp.json).
+on:
+  # Started on time by the Streak Board Clock (scripts/clock.py reads the '# clock:' lines, UTC cron).
+    # clock: '10 12 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: tune, cancel-in-progress: false }
+jobs:
+  tune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: pip install -q numpy scipy
+      - name: Tune
+        run: python3 scripts/tune.py "$GITHUB_WORKSPACE" || echo "TUNE_FAILED=1" >> "$GITHUB_ENV"
+      - name: Commit if changed
+        run: |
+          git config user.name "streak-board-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/tp.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Tune projection $(TZ=America/Chicago date '+%Y-%m-%d %H:%M') CT"
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && exit 0; git rebase --abort 2>/dev/null; sleep 10; done; exit 1
+      - name: Fail the run if a league couldn't be tuned
+        if: env.TUNE_FAILED == '1'
+        run: exit 1
