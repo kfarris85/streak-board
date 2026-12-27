@@ -591,6 +591,8 @@ span.mo-flip,b.mo-flip,em.mo-flip{display:inline-block}
 .mkt-g span,.mkt-g small{font-size:12px;line-height:1.35;color:var(--muted)}.mkt-g b{font:700 16px/1.15 var(--f-mono)}
 .mkt-v{font-size:13px;margin-top:7px;color:var(--ink)}
 .bx em{display:block;font-style:normal;margin-top:1px}
+/* Keep screen on */
+.nx-tg{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:42px;margin-top:10px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:600 13.5px var(--f-body);cursor:pointer;flex:none}.nx-tg .ms{font:700 12px var(--f-mono);color:var(--muted)}.nx-tg[aria-pressed="true"] .ms{color:var(--good)}
 .nx-gl i{opacity:1}
 </style>
 </head>
@@ -696,6 +698,25 @@ span.mo-flip,b.mo-flip,em.mo-flip{display:inline-block}
 
 <script>
 'use strict';
+/* Dec 27 2026 (the owner): Keep screen on. Off until switched on, remembered on this device, and shared by the dashboard, War Room and
+   Streak Board (same address, so the same 'mgc_awake' setting). The browser drops the hold whenever the page is hidden; it comes back
+   when the page does. Android can refuse it (low battery, power saving): the switch says Blocked and each tap tries again. */
+const Awake=(()=>{
+  let lk=null, busy=false, bad=false; const K='mgc_awake', can='wakeLock' in navigator&&window.top===window;
+  const on=()=>{ try{ return localStorage.getItem(K)==='1'; }catch(e){ return false; } }, label=()=>!on()?'Off':bad?'Blocked':'On';
+  const paint=()=>document.querySelectorAll('[data-awake]').forEach(b=>{ b.setAttribute('aria-pressed',String(on())); const l=b.querySelector('.ms'); if(l&&l.textContent!==label()) l.textContent=label(); });
+  async function sync(){
+    if(!can) return; if(!on()||document.hidden){ bad=false; if(lk){ const x=lk; lk=null; x.release().catch(()=>{}); } paint(); return; }
+    if(lk||busy) return; busy=true;
+    try{ const x=await navigator.wakeLock.request('screen'); lk=x; bad=false; x.addEventListener('release',()=>{ if(lk===x){ lk=null; if(on()&&!document.hidden) bad=true; paint(); } }); }catch(e){ bad=!document.hidden; }
+    busy=false; if(lk&&(!on()||document.hidden)) sync(); else paint();
+  }
+  if(can){
+    document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-awake]')){ try{ localStorage.setItem(K,on()?'0':'1'); }catch(_){} bad=false; paint(); sync(); } else if(on()&&!lk) sync(); });
+    document.addEventListener('visibilitychange',sync); window.addEventListener('pageshow',sync); window.addEventListener('storage',e=>{ if(e.key===K) sync(); }); sync();
+  }
+  return {can,on,label};
+})();
 const QS=new URLSearchParams(location.search);
 const DATA=QS.get('data')||'https://kfarris85.github.io/dashboard/data/';
 const ESPN=QS.get('espn')||'https://site.api.espn.com/apis/site/v2/sports/';
@@ -2025,6 +2046,7 @@ function nxSide(){
     +a('board','board','Board')+a('slate','slate','Slate')+a('picks','picks','My Picks','<span class="myn"></span>')+a('value','value','Value')+a('tools','tools','Tools')
     +`<div class="nx-grp">Sports</div><div id="nxSports"></div>`
     +`<details class="nx-rs"${location.hash==='#record'?' open':''}><summary>Record &amp; calibration${NXI.chev}</summary>${a('record','value','Track record')}</details>`
+    +`${Awake.can?`<button type="button" class="nx-tg" data-awake="1" aria-pressed="${Awake.on()}"><span>Keep screen on</span><span class="ms">${Awake.label()}</span></button>`:''}`
     +`<div class="foot"><div id="upd2"></div>Stats only · not betting advice</div>`;
   const bb=document.createElement('nav'); bb.className='nxbb'; bb.id='nxbb'; bb.setAttribute('aria-label','Main');
   bb.innerHTML=`<a href="#board" data-nav="board">${NXI.board}Board</a><a href="#slate" data-nav="slate">${NXI.slate}Slate</a><a href="#picks" data-nav="picks">${NXI.picks}My Picks</a><a href="${GC_URL}">${NXI.gc}Game Center</a><button type="button" data-nxmenu="1">${NXI.menu}Menu</button>`;
