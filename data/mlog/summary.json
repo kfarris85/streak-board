@@ -1,56 +1,124 @@
 {
- "updated": "2026-12-26T16:30:34+00:00",
+ "updated": "2026-12-27T16:30:47+00:00",
  "since": "2026-12-12",
  "leagues": {
   "nba": {
-   "n": 5486,
-   "model_ll": 0.7039,
-   "market_ll": 0.6768,
+   "n": 6146,
+   "model_ll": 0.7028,
+   "market_ll": 0.6767,
    "over_rate": 0.486,
    "best_w": 0,
    "edge5": {
-    "n": 1412,
-    "won": 699,
-    "roi": -8.6
+    "n": 1883,
+    "won": 972,
+    "roi": -4.7
    },
    "edge10": {
-    "n": 1000,
-    "won": 511,
-    "roi": -4.5
+    "n": 1323,
+    "won": 693,
+    "roi": -2.0
+   },
+   "test": {
+    "n": 660,
+    "days": 1,
+    "test_ll": 0.675,
+    "market_ll": 0.6765,
+    "model_ll": 0.694,
+    "best_w": 0.5,
+    "use_w": 0,
+    "proven": false,
+    "edge5": {
+     "n": 292,
+     "won": 168,
+     "roi": 3.9,
+     "lo": 3.9,
+     "hi": 3.9
+    }
    }
   },
   "nfl": {
-   "n": 937,
-   "model_ll": 0.7077,
-   "market_ll": 0.6763,
-   "over_rate": 0.544,
+   "n": 1018,
+   "model_ll": 0.7148,
+   "market_ll": 0.6793,
+   "over_rate": 0.547,
    "best_w": 0,
    "edge5": {
-    "n": 243,
-    "won": 124,
-    "roi": -3.4
+    "n": 298,
+    "won": 147,
+    "roi": -6.8
    },
    "edge10": {
-    "n": 171,
-    "won": 81,
-    "roi": -9.0
+    "n": 211,
+    "won": 97,
+    "roi": -11.6
+   }
+  },
+  "nhl": {
+   "n": 291,
+   "model_ll": 0.7607,
+   "market_ll": 0.6811,
+   "over_rate": 0.512,
+   "best_w": 0,
+   "edge5": {
+    "n": 220,
+    "won": 106,
+    "roi": -5.7
+   },
+   "edge10": {
+    "n": 175,
+    "won": 76,
+    "roi": -11.0
+   },
+   "test": {
+    "n": 291,
+    "days": 1,
+    "test_ll": 0.6865,
+    "market_ll": 0.6812,
+    "model_ll": 0.7607,
+    "best_w": 0.1,
+    "use_w": 0,
+    "proven": false,
+    "edge5": {
+     "n": 80,
+     "won": 34,
+     "roi": -15.5,
+     "lo": -15.5,
+     "hi": -15.5
+    }
    }
   },
   "all": {
-   "n": 6423,
-   "model_ll": 0.7045,
-   "market_ll": 0.6767,
-   "over_rate": 0.494,
+   "n": 7455,
+   "model_ll": 0.7067,
+   "market_ll": 0.6773,
+   "over_rate": 0.496,
    "best_w": 0,
    "edge5": {
-    "n": 1655,
-    "won": 823,
-    "roi": -7.9
+    "n": 2401,
+    "won": 1225,
+    "roi": -5.0
    },
    "edge10": {
-    "n": 1171,
-    "won": 592,
-    "roi": -5.1
+    "n": 1709,
+    "won": 866,
+    "roi": -4.1
+   },
+   "test": {
+    "n": 951,
+    "days": 1,
+    "test_ll": 0.6785,
+    "market_ll": 0.6779,
+    "model_ll": 0.7144,
+    "best_w": 0.5,
+    "use_w": 0,
+    "proven": false,
+    "edge5": {
+     "n": 372,
+     "won": 202,
+     "roi": -0.3,
+     "lo": -0.3,
+     "hi": -0.3
+    }
    }
   }
  }
