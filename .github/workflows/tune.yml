@@ -26,7 +26,7 @@ jobs:
           git add data/tp.json
           git diff --cached --quiet && exit 0
           git commit -m "Tune projection $(TZ=America/Chicago date '+%Y-%m-%d %H:%M') CT"
-          for i in 1 2 3; do git pull --rebase -X theirs && git push && exit 0; git rebase --abort 2>/dev/null; sleep 10; done; exit 1
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs && git push && exit 0; git rebase --abort 2>/dev/null || true; sleep 10; done; exit 1
       - name: Fail the run if a league couldn't be tuned
         if: env.TUNE_FAILED == '1'
         run: exit 1
