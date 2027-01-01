@@ -778,7 +778,13 @@ const dFmt=d=>d.toLocaleDateString([], {weekday:'long',month:'short',day:'numeri
 const ago=ms=>{const m=Math.round(ms/60000);return m<60?m+'m':m<1440?Math.round(m/60)+'h':Math.round(m/1440)+'d'};
 const normName=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\b(jr|sr|ii|iii|iv)\b\.?/g,'').replace(/[^a-z]/g,'');
 
-async function getJSON(url){ const r=await fetch(url,{cache:'no-cache'}); if(!r.ok) throw new Error(r.status+' '+url); return r.json(); }
+// Jan 1 2027: every request has a time limit (one that hung on a weak signal used to hold up the live numbers), and an ESPN answer says when
+// ESPN's next copy is due: each feed is rebuilt every 10 s, so asking just after that is both the fastest and the least wasteful. Same rule as the Game Center.
+async function getJSON(url){ const live=url.startsWith('https://site.api.espn.com/'), c=new AbortController(), t=setTimeout(()=>c.abort(),live?15e3:90e3);
+  try{ const r=await fetch(url,{cache:live?'no-store':'no-cache',signal:c.signal}); if(!r.ok) throw new Error(r.status+' '+url);
+    const j=await r.json(), m=/max-age=(\d+)/.exec(r.headers.get('cache-control')||''); if(live&&m&&j) Object.defineProperty(j,'nextAt',{value:Date.now()+ +m[1]*1000+600}); return j; }
+  finally{ clearTimeout(t); } }
+const nextDue=j=>{ const now=Date.now(); return now+Math.max(3000,Math.min(15000,(j&&j.nextAt||now+12000)-now)); };
 const soft=p=>p.catch(e=>{console.warn(e);return null});
 
 /* ---------------- markets ---------------- */
@@ -839,12 +845,6 @@ MK.cfb=MK.nfl.map(M=>Object.assign({},M,{min:M.min!=null?Math.max(.5,M.min-({pas
 const BBL=lg=>lg==='nba'||lg==='cbb';
 const DAY=lg=>lg==='nba'||lg==='cbb'||lg==='nhl'||lg==='mlb';   // leagues that play every day
 const FB=lg=>lg==='nfl'||lg==='cfb';
-const MK_RX=[ // book market name -> our key (combos first)
-  [/points?[\s_+&-]*rebounds?[\s_+&-]*assists?|\bpra\b/i,'pra'],[/points?[\s_+&-]*rebounds?/i,'pr'],[/points?[\s_+&-]*assists?/i,'pa'],[/rebounds?[\s_+&-]*assists?/i,'ra'],
-  [/three|3[\s_-]*p/i,'tpm'],[/points?/i,'pts'],[/rebounds?/i,'reb'],[/assists?/i,'ast'],
-  [/rush[\w\s_+&-]*rec[\w\s_]*y/i,'rr_yds'],[/pass[\w\s_]*(td|touchdown)/i,'pass_td'],[/pass[\w\s_]*y/i,'pass_yds'],[/complet/i,'cmp'],
-  [/rush[\w\s_]*y/i,'rush_yds'],[/rec[\w\s_]*y/i,'rec_yds'],[/receptions?/i,'rec'],[/anytime|any[\s_]*td/i,'atd']
-];
 
 /* ---------------- state ---------------- */
 // Dec 12 2026 (stats review): every logged pick carries this build (field "bv"), so the record can be split by the
@@ -1319,7 +1319,7 @@ function filtered(){
 const sideTxt=p=>(p.side==='over'?'o':'u')+p.line;
 const oddsCell=p=>!isReal(p)?'<b style="color:var(--muted)">—</b><small>no real line</small>':p.price!=null?`<b>${amTxt(p.price)}</b><small>${esc(p.book)} · fair ${amTxt(p.fair)}</small>`:`<b style="color:var(--muted)">${amTxt(p.fair)}</b><small>fair odds</small>`;
 /* ---------------- live prop tracker ---------------- */
-// While a game is on, rows show his live number vs the line, from ESPN's box score (polled every 90s).
+// While a game is on, rows show his live number vs the line, from ESPN's box score: the games on screen as soon as ESPN has new numbers, the rest every 90 s.
 S.live={}; S.liveTry={};
 function parseLiveBox(lg,js){
   const rows={};
@@ -1352,29 +1352,55 @@ function parseLiveBox(lg,js){
   }
   return rows;
 }
-let livePolling=false;
-async function pollLive(){
-  if(livePolling||document.hidden||location.hash==='#slate'||location.hash==='#record') return;
-  // only games for the rows on screen: up to 8 games per pass (ESPN box scores are ~100 KB each over the wire)
-  const want=new Map();
-  if(S.gs){ const g=S.slate.find(x=>x.lg+'|'+x.id===S.gs), c=g&&S.live[g.lg+g.id];
-    if(g&&(g.state==='in'||(g.state==='post'&&!(c&&c.final)))) want.set(g.lg+g.id,{lg:g.lg,g}); }
-  for(const x of S.my){ if(x.res) continue; const g=myGame(x); if(!g||g.stub) continue; const k=x.lg+g.id, c=S.live[k];
-    if(g.state==='in'||(g.state==='post'&&!(c&&c.final))) want.set(k,{lg:x.lg,g}); if(want.size>=8) break; }
-  for(const p of (location.hash==='#picks'?[]:filtered().slice(0,S.shown*3))){ const g=p.game, k=p.lg+g.id, c=S.live[k];
-    if(g.state==='in'||(g.state==='post'&&!(c&&c.final))) want.set(k,{lg:p.lg,g}); if(want.size>=8) break; }
-  if(!want.size) return;
-  livePolling=true;
-  try{
-    await Promise.all([...want].map(async([k,{lg,g}])=>{ S.liveTry[k]=Date.now();
-      const url=ESPN_FIX?ESPN+'summary_'+g.id+'.json':ESPN+LGS[lg].path+'/summary?event='+g.id;
-      const js=await soft(getJSON(url)); if(!js) return;
-      S.live[k]={rows:parseLiveBox(lg,js),at:Date.now(),final:g.state==='post'};
-    }));
-  } finally { livePolling=false; }
-  renderBoard(); renderGS(); if(location.hash==='#picks') renderMy();
+const busy=o=>!!o&&Date.now()-o.t<6000;   // a request still out after 6 s is stuck: ask again, and the newest answer wins
+const LV={fl:{},at:0,want:[]};   // fl = requests out, want = which games' box scores the page needs
+function liveWant(){
+  const h=location.hash; if(h==='#slate'||h==='#record') return [];
+  const want=new Map(), add=(lg,g,on)=>{ const k=lg+g.id, c=S.live[k]; if(g.stub||!(g.state==='in'||(g.state==='post'&&!(c&&c.final)))) return; const w=want.get(k); if(w) w.on=w.on||on; else if(want.size<8) want.set(k,{k,lg,g,on}); };
+  if(S.gs){ const g=S.slate.find(x=>x.lg+'|'+x.id===S.gs); if(g) add(g.lg,g,true); }
+  for(const x of S.my) if(!x.res) add(x.lg,myGame(x),h==='#picks');
+  if(h!=='#picks'){ const see=new Set(); for(const e of document.querySelectorAll('#boardOut [data-k]')){ const b=e.getBoundingClientRect(); if(b.height&&b.bottom>0&&b.top<innerHeight) see.add(e.dataset.k.split('|')[0]); }
+    const L=filtered().slice(0,S.shown*3); for(const on of [true,false]) for(const p of L) if(see.has(String(p.pid))===on) add(p.lg,p.game,on&&!S.gs); }
+  let n=0; for(const w of want.values()) if(w.on&&++n>3) w.on=false;   // a box score is about 40 KB: at most three games get the fast pace
+  return [...want.values()];
 }
-setInterval(pollLive,90e3);
+function pollLive(soon){   // soon = the heartbeat; called without it when the page changed, so the list is made again
+  if(document.hidden) return; const now=Date.now();
+  if(!soon||now-LV.at>3000){ LV.at=now; LV.want=S.slate.some(g=>g.state!=='pre')||S.my.some(x=>!x.res)?liveWant():[]; }
+  for(const w of LV.want){ const c=S.live[w.k]; if(busy(LV.fl[w.k])||(c&&c.final)||now-(S.liveTry[w.k]||0)<3000) continue;
+    if(now>=(c?(w.on?c.nx:c.at+90e3):(S.liveTry[w.k]||0)+10e3)) loadBox(w); }
+}
+async function loadBox({k,lg,g}){
+  const o={t:Date.now()}; LV.fl[k]=o; S.liveTry[k]=o.t;
+  const js=await soft(getJSON(ESPN_FIX?ESPN+'summary_'+g.id+'.json':ESPN+LGS[lg].path+'/summary?event='+g.id)); if(LV.fl[k]===o) LV.fl[k]=null;
+  const was=S.live[k]; if(!js||(was&&was.t0>o.t)) return;
+  const st=((((js.header||{}).competitions||[])[0]||{}).status||{}).type, rows=parseLiveBox(lg,js), fin=((st&&st.state)||g.state)==='post'&&g.state==='post';
+  S.live[k]={rows,at:Date.now(),t0:o.t,nx:nextDue(js),final:fin}; if(!was||was.final!==fin||JSON.stringify(was.rows)!==JSON.stringify(rows)) liveDraw();
+}
+/* scores: each sport as soon as ESPN has a new copy, while one of its games is on and the page shows scores */
+const SC={nx:{},rq:{},fl:{},ok:{}};
+function pollScores(){
+  if(document.hidden) return; const now=Date.now(), h=location.hash, want={};
+  for(const g of S.slate){ const late=now-g.date; if(!(g.state==='in'||(g.state==='pre'&&late>-30e3))) continue;
+    const k=g.lg+'|'+(LGS[g.lg].wk?'':ymd(g.date)), on=g.state==='in'||late<3*36e5, show=h==='#slate'||h==='#picks'||!!S.gs||((!h||h==='#board')&&(S.lg==='all'||S.lg===g.lg)); want[k]=want[k]||(on&&show); }   // a game past midnight is still on the day it started
+  for(const k in want) if(!busy(SC.fl[k])&&now>=(want[k]?SC.nx[k]||0:(SC.rq[k]||0)+60e3)) loadScores(k);
+}
+async function loadScores(k){
+  const [lg,d]=k.split('|'), o={t:Date.now()}; SC.fl[k]=o; SC.rq[k]=o.t;
+  const j=await soft(getJSON(espnUrl(lg,d||null))); if(SC.fl[k]===o) SC.fl[k]=null; if((SC.ok[k]||0)>o.t) return; SC.nx[k]=j?nextDue(j):Date.now()+5000;
+  if(!j) return; SC.ok[k]=o.t; let chg=false; S.scoresAt=Date.now();
+  const by=new Map((j.events||[]).map(e=>parseEvent(lg,e)).filter(Boolean).map(g=>[g.id,g])), sig=g=>[g.state,g.detail,g.period,g.home.score,g.away.score].join();
+  for(const g of S.slate){ const n=g.lg===lg&&by.get(g.id); if(!n||sig(n)===sig(g)) continue; chg=true; g.state=n.state; g.detail=n.detail; g.period=n.period; g.clockMin=n.clockMin; g.home.score=n.home.score; g.away.score=n.away.score; }
+  stampUpd(); if(chg) liveDraw();
+}
+/* draw once for answers that land together, never between finger down and finger up (that swallowed the tap) */
+let drawT=null, pressAt=0; addEventListener('pointerdown',()=>{ pressAt=Date.now(); },true); for(const k of ['pointerup','pointercancel']) addEventListener(k,()=>setTimeout(()=>{ pressAt=0; },60),true);
+function liveDraw(){ if(drawT) return; drawT=setTimeout(()=>{ drawT=null; if(Date.now()-pressAt<3000) return liveDraw(); renderSlate(); renderBoard(); renderGS(); if(location.hash==='#picks') renderMy(); },150); }
+setInterval(()=>{ pollScores(); pollLive(true); },500);
+/* back from a pocket or a dead spot: drop requests that were cut off and ask again now */
+function liveWake(){ if(document.hidden) return; const old=Date.now()-3000; for(const m of [LV.fl,SC.fl]) for(const k in m) if(m[k]&&m[k].t<old) m[k]=null;
+  for(const k in SC.nx) if((SC.rq[k]||0)<old) SC.nx[k]=0; for(const k in S.live) if(S.live[k].at<old) S.live[k].nx=0; pollScores(); pollLive(); }
+document.addEventListener('visibilitychange',liveWake); addEventListener('pageshow',liveWake); addEventListener('online',liveWake);
 function liveOf(p){
   const c=S.live[p.lg+p.game.id]; if(!c||p.game.state==='pre') return null;
   const row=c.rows[p.pid]; const v=row?p.m.f(row):0; const fin=p.game.state==='post';
@@ -2101,22 +2127,6 @@ document.addEventListener('click',e=>{
   if(t.dataset.nxmenu){ document.body.classList.toggle('drawer'); return; }
 });
 /* featured props + Game Center games that match the search, above the board */
-function nxTop(){
-  if(!NX) return '';
-  let h='';
-  const q=normName(S.q||'');
-  if(q.length>=3){ const gs=S.slate.filter(g=>[g.home.name,g.away.name,g.home.abbr,g.away.abbr].some(v=>v&&normName(v).includes(q))).slice(0,5);
-    if(gs.length) h+=`<div class="nx-x"><h3>In the Game Center</h3>${gs.map(g=>`<a class="nx-xr" href="${gcLink(g)}"><b>${esc(LGS[g.lg].label)}</b> ${esc(g.away.name)} at ${esc(g.home.name)}<span class="s">${g.state==='in'?'Live':g.state==='post'?'Final':esc(g.date.toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}))} ↗</span></a>`).join('')}</div>`; }
-  if(S.gameF||q) return h;
-  const xs=filtered().filter(p=>p.game.state!=='post'); if(!xs.length) return h;
-  const long=[...xs].sort((a,b)=>b.streak-a.streak||b.pStreak-a.pStreak)[0], hi=[...xs].sort((a,b)=>b.pStreak-a.pStreak)[0];
-  const key=p=>p.pid+'|'+p.m.k+'|'+p.side;
-  const card=(p,why,big,bigSub)=>`<button type="button" class="nx-fc" data-k="${esc(key(p))}"><div class="nx-fh"><span class="nx-k" style="color:var(--${why==='Longest streak on the board'?'accent':'nx-sky'})">${why}</span><span>${esc(p.team)} ${p.home?'vs':'at'} ${esc(p.opp)} · ${p.game.state==='in'?'Live':esc(p.game.date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}</span></div>
-    <div class="nx-fm"><div style="min-width:0"><div class="nm">${esc(p.name)}</div><div class="pk"><b style="color:var(--good)">${p.side==='over'?'O':'U'} ${p.line}</b> ${esc(p.m.lb)}</div></div><div class="big">${big}<small>${bigSub}</small></div></div>
-    <div class="nx-fs"><div><span class="nx-k" style="color:var(--muted)">${why==='Highest chance'&&p.mp!=null?'Kalshi says':'Chance'}</span><b>${why==='Highest chance'&&p.mp!=null?pct(p.mp):pct(p.pStreak)}</b></div><div><span class="nx-k" style="color:var(--muted)">${p.price!=null?esc(p.book||'Kalshi'):'Fair'}</span><b>${amTxt(p.price!=null?p.price:p.fair)}</b></div><div><span class="nx-k" style="color:var(--muted)">L10</span><b>${pct(p.r10)}</b></div><div><span class="nx-k" style="color:var(--muted)">${why==='Longest streak on the board'?'L5':'Streak'}</span><b>${why==='Longest streak on the board'?(p.r5!=null?pct(p.r5):'—'):p.streak}</b></div></div></button>`;
-  h+=`<div class="nx-fp">${card(long,'Longest streak on the board',long.streak,'straight')}${hi!==long?card(hi,'Highest chance',Math.round(hi.pStreak*100),'% chance'):''}</div>`;
-  return h;
-}
 /* Dec 13 2026: Board = design A (clean list), Slate = design B (by game), the owner approved the mockups.
    One header (title, record, How it works), one honesty line (does any priced prop beat its Kalshi price today?),
    sport tabs, one Sort switch + a Filters button (everything else folds into Filters). Rows: chance chip red -> green,
@@ -2250,20 +2260,9 @@ addEventListener('hashchange',()=>{ route(); scrollTo(0,0); });
 route();
 load();
 let hiddenAt=0;
-// Refresh: everything every 10 min while open; on return after 5+ min away; live scores every 60s while a game is on.
+// Refresh: everything every 10 min while open; on return after 5+ min away; live scores: pollScores().
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) hiddenAt=Date.now(); else if(hiddenAt&&Date.now()-hiddenAt>5*60e3) load(); });
 setInterval(()=>{ if(!document.hidden) load(); },10*60e3);
-setInterval(async()=>{
-  if(document.hidden) return;
-  const now=Date.now(), lgs=[...new Set(S.slate.filter(g=>g.state==='in'||(g.state==='pre'&&g.date<now)).map(g=>g.lg))];
-  if(!lgs.length) return;
-  const t0=ymd(new Date());
-  const got=(await Promise.all(lgs.map(lg=>soft(getJSON(espnUrl(lg,LGS[lg].wk?null:t0))).then(j=>((j&&j.events)||[]).map(e=>parseEvent(lg,e)).filter(Boolean)))) ).flat();
-  if(!got.length) return;
-  const by=new Map(got.map(g=>[g.lg+g.id,g]));
-  for(const g of S.slate){ const n=by.get(g.lg+g.id); if(n){ g.state=n.state; g.detail=n.detail; g.period=n.period; g.clockMin=n.clockMin; g.home.score=n.home.score; g.away.score=n.away.score; } }
-  S.scoresAt=Date.now(); renderSlate(); stampUpd(); renderBoard();
-},60e3);
 setInterval(()=>{ if(!document.hidden) stampUpd(); },60e3);
 if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 // New-version bar: fingerprint the page as published when it opened, re-check every 10 min and on return to
