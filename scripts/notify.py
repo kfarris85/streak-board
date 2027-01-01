@@ -31,7 +31,7 @@ def email(title, body, repeat_h=12):
         i = find(title)
         if not i:
             call('POST', '/issues', dict(title=title, body=body, assignees=[owner]))
-        elif (NOW - when(i['updated_at'])).total_seconds() >= repeat_h * 3600:
+        elif (dt.datetime.now(dt.timezone.utc) - when(i['updated_at'])).total_seconds() >= repeat_h * 3600:
             call('POST', f"/issues/{i['number']}/comments", dict(body=body))
         else:
             print('already emailed in the last', repeat_h, 'hours:', title); return False
@@ -65,6 +65,27 @@ def from_run():
         clear(title, 'latest run worked')
     else:
         print('nothing to send:', e['RUN_NAME'], e['RUN_CONCL'])
+
+
+def sweep(done, first=12):
+    """Jan 1 2027: GitHub never starts a "workflow_run" job for a run the Clock started, so "Email alerts" missed every automatic failure.
+    Each Clock calls this once a minute instead. `done` is the set of run ids already seen (empty on the first call, which looks back `first` minutes).
+    Emails the failures, closes an issue when its job works again, and returns the runs that just finished."""
+    runs = [r for r in call('GET', '/actions/runs?status=completed&per_page=60')['workflow_runs'] if r['id'] not in done]
+    new = not done; done.update(r['id'] for r in runs)
+    if new: runs = [r for r in runs if (dt.datetime.now(dt.timezone.utc) - when(r['updated_at'])).total_seconds() <= first * 60]
+    owner = REPO.split('/')[0]; last = {}
+    runs = sorted((r for r in runs if r['triggering_actor']['login'] != owner), key=lambda r: r['updated_at'])      # the owner's own runs still start "Email alerts"
+    for r in runs:
+        v = verdict(r['conclusion'], r['run_started_at'], r['updated_at'], r['triggering_actor']['login'], owner)
+        if v: last[r['name']] = (v, r)
+    titles = {i['title'] for i in call('GET', '/issues?state=open&per_page=100')} if last else set()
+    for name, (v, r) in last.items():
+        if v == 'bad':
+            email(f'{name} failed', f"**{name}** {'ran out of time' if r['conclusion'] == 'cancelled' else 'failed'}. The site keeps its last good data for this job.\n\nRun: {r['html_url']}\n\nThis closes by itself when the job works again.")
+        elif f'{name} failed' in titles:
+            clear(f'{name} failed', 'latest run worked')
+    return runs
 
 
 if __name__ == '__main__':

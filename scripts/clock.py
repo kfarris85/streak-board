@@ -116,6 +116,14 @@ def heartbeat(now):
             alert("live", "Live Lines hasn't started in 45+ min",
                   f"Last run started {int((now - r['created']).total_seconds() // 60)} min ago. Lines, injuries and the job status file are going stale.")
 
+# ---- after a run ends (Jan 1 2027) ----
+# GitHub never starts a "workflow_run" job for a run started with the job token, and the Clock starts nearly everything: a failed job
+# sent no email, and new picks waited up to 30 minutes for the next publish (the 5:47 PM NBA lock went live after 6:00 tip-offs).
+seen = set()
+def after_runs(now):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import notify
+    runs = notify.sweep(seen)
+
 def main():
     start = dt.datetime.fromisoformat(DRY).replace(tzinfo=dt.timezone.utc) if DRY else dt.datetime.now(dt.timezone.utc)
     end = start + dt.timedelta(minutes=MINUTES); fired = set(); fails = 0
@@ -143,6 +151,11 @@ def main():
                     fired.add(k)
                     if not dispatch(wf, extra, slot): fails += 1
             last = slot; slot += dt.timedelta(minutes=1)
+        if not DRY:
+            try:
+                after_runs(now_slot)
+            except Exception as e:   # the follow-up must never stop the Clock
+                print(f"follow-up failed: {e!r}"[:300], flush=True)
         if not DRY and now_slot.minute in (12, 42):
             try:
                 heartbeat(now_slot)
