@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
-<script>/* Dec 13 2026: the new design is permanent (the owner). The classic design is saved as classic.html. */try{document.documentElement.classList.add('nx');document.documentElement.setAttribute('data-theme','dark');}catch(e){document.documentElement.classList.add('nx');}</script>
+<script>/* Dec 13 2026: the new design is permanent (the owner). The classic design is saved as classic.html. */try{document.documentElement.classList.add('nx');document.documentElement.setAttribute('data-theme','dark');if(localStorage.getItem('mgc_retro')==='1')document.documentElement.classList.add('retro');}catch(e){document.documentElement.classList.add('nx');}</script>
 <style>
 /* Same look as Model Game Center: sticky header, swipeable chip strips, panels on a muted background. */
 :root{
@@ -591,6 +591,17 @@ span.mo-flip,b.mo-flip,em.mo-flip{display:inline-block}
 .mkt-g span,.mkt-g small{font-size:12px;line-height:1.35;color:var(--muted)}.mkt-g b{font:700 16px/1.15 var(--f-mono)}
 .mkt-v{font-size:13px;margin-top:7px;color:var(--ink)}
 .bx em{display:block;font-style:normal;margin-top:1px}
+/* Dec 31 2026: Retro look (orange soda), shared switch with the dashboard and War Room */
+html.nx.retro{--bg:#FFDDA6;--panel:#FFF8EA;--panel2:#FFEBC8;--ink:#3A1B0C;--muted:#74503A;--line:#E3BC85;--accent:#A83708;--accent-soft:#FFDDBB;--good:#0F6660;--good-soft:#CFE9E0;--bad:#B01F2E;--bad-soft:#FBD8CE;--warn:#8A4B00;--warn-soft:#FFE0A3;--purple:#5E3A9E;--purple-soft:#EADDF5;--live:#C01A2C;--home:#1F5688;--away:#7E4E22;--nx-side:#B53F0A;--nx-hi:#FFEBC8;--nx-hiink:#A83708;--nx-feat:#FFF1D2;--nx-featline:#E3BC85;--nx-sky:#1F5688;--nx-on:#FFFFFF;--f-display:"Barlow Semi Condensed","Inter Tight",system-ui,sans-serif;--f-body:"Barlow Semi Condensed","Inter",system-ui,sans-serif;--f-mono:"Barlow Semi Condensed",ui-monospace,monospace;--f-re:Caprasimo,Georgia,serif;color-scheme:light;font-synthesis:none}
+html.nx.retro :is(.bar,#side,.nxbb){--bg:#8F2F05;--panel:#9C3506;--panel2:#9C3506;--ink:#FFFFFF;--muted:#FFEBD6;--line:#D4703A;--accent:#FFE08A;--accent-soft:#8F2F05;--good:#C9F2D9;--good-soft:#7E2903;--live:#FFFFFF;--home:#FFE9BF;--nx-hi:#FFFFFF;--nx-hiink:#9C3506;--nx-sky:#FFE08A;--nx-on:#3A1B0C;color:var(--ink)}
+html.nx.retro :is(.brand h1,.nx-brand,.hero h2,.nx-sh h2,.panel>h2,.panel>h3){font-family:var(--f-re);font-weight:400;letter-spacing:0}
+html.nx.retro .nx-sw .on{color:#9C3506}
+html.nx.retro .nx-sort button[aria-pressed="true"]{color:#FFFFFF}
+html.nx.retro .nx-ch.h0{color:#FFFFFF;background:#B01F2E}html.nx.retro .nx-ch.h1{color:#FFFFFF;background:#B3470A}html.nx.retro .nx-ch.h2{color:#3A1B0C;background:#F5BE4B}html.nx.retro .nx-ch.h3{color:#FFFFFF;background:#61700F}html.nx.retro .nx-ch.h4{color:#FFFFFF;background:#1E7A4C}html.nx.retro .nx-ch.h5{color:#FFFFFF;background:#0F6660}
+html.nx.retro .nx-l10 i{background:#E0C49A}html.nx.retro .nx-l10 i.h{background:#0F6660}
+html.nx.retro :is(.nx-rt>b.fire,.nx-hd>summary b,.heat-c em){color:#A83708}
+html.nx.retro .rt tr.few{color:#74503A}
+html.nx.retro .scrim{background:rgba(58,27,12,.55)}
 /* Keep screen on */
 .nx-tg{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:42px;margin-top:10px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:600 13.5px var(--f-body);cursor:pointer;flex:none}.nx-tg .ms{font:700 12px var(--f-mono);color:var(--muted)}.nx-tg[aria-pressed="true"] .ms{color:var(--good)}
 .nx-gl i{opacity:1}
@@ -698,6 +709,18 @@ span.mo-flip,b.mo-flip,em.mo-flip{display:inline-block}
 
 <script>
 'use strict';
+/* Dec 31 2026 (the owner): Retro look (orange soda sticker album). Off until switched on, remembered on this device, and shared by the dashboard, War Room
+   and Streak Board (same address, so the same 'mgc_retro' setting; `Retro` in each site's code, keep the three alike). Colors are under html.retro in the styles. */
+const Retro=(()=>{
+  const K='mgc_retro', H=document.documentElement, tc=document.querySelector('meta[name="theme-color"]'), dark=tc&&tc.content; let mem=null;
+  const on=()=>{ if(mem!==null) return mem; try{ return localStorage.getItem(K)==='1'; }catch(e){ return false; } }, label=()=>on()?'On':'Off';
+  function apply(){ const r=on()&&true; H.classList.toggle('retro',r); if(tc) tc.content=r?'#B53F0A':dark;
+    if(r&&!document.getElementById('retroFont')){ const l=document.createElement('link'); l.id='retroFont'; l.rel='stylesheet'; l.href='https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700;800&family=Caprasimo&display=swap'; document.head.appendChild(l); }
+    document.querySelectorAll('[data-retro]').forEach(b=>{ b.setAttribute('aria-pressed',String(on())); const t=b.querySelector('.ms'); if(t) t.textContent=label(); }); }
+  document.addEventListener('click',e=>{ if(!(e.target.closest&&e.target.closest('[data-retro]'))) return; const v=!on(); try{ localStorage.setItem(K,v?'1':'0'); mem=null; }catch(_){ mem=v; } apply(); });
+  window.addEventListener('storage',e=>{ if(e.key===K) apply(); }); window.addEventListener('pageshow',apply);
+  return {on,label,apply};
+})();
 /* Dec 27 2026 (the owner): Keep screen on. Off until switched on, remembered on this device, and shared by the dashboard, War Room and
    Streak Board (same address, so the same 'mgc_awake' setting). The browser drops the hold whenever the page is hidden; it comes back
    when the page does. Android can refuse it (low battery, power saving): the switch says Blocked and each tap tries again. */
@@ -2046,6 +2069,7 @@ function nxSide(){
     +a('board','board','Board')+a('slate','slate','Slate')+a('picks','picks','My Picks','<span class="myn"></span>')+a('value','value','Value')+a('tools','tools','Tools')
     +`<div class="nx-grp">Sports</div><div id="nxSports"></div>`
     +`<details class="nx-rs"${location.hash==='#record'?' open':''}><summary>Record &amp; calibration${NXI.chev}</summary>${a('record','value','Track record')}</details>`
+    +`<button type="button" class="nx-tg" data-retro="1" aria-pressed="${Retro.on()}"><span>Retro look</span><span class="ms">${Retro.label()}</span></button>`
     +`${Awake.can?`<button type="button" class="nx-tg" data-awake="1" aria-pressed="${Awake.on()}"><span>Keep screen on</span><span class="ms">${Awake.label()}</span></button>`:''}`
     +`<div class="foot"><div id="upd2"></div>Stats only · not betting advice</div>`;
   const bb=document.createElement('nav'); bb.className='nxbb'; bb.id='nxbb'; bb.setAttribute('aria-label','Main');
