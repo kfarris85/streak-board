@@ -598,7 +598,9 @@ html.nx.retro :is(.brand h1,.nx-brand,.hero h2,.nx-sh h2,.panel>h2,.panel>h3){fo
 html.nx.retro .nx-sw .on{color:#9C3506}
 html.nx.retro .nx-sort button[aria-pressed="true"]{color:#FFFFFF}
 html.nx.retro .nx-ch.h0{color:#FFFFFF;background:#B01F2E}html.nx.retro .nx-ch.h1{color:#FFFFFF;background:#B3470A}html.nx.retro .nx-ch.h2{color:#3A1B0C;background:#F5BE4B}html.nx.retro .nx-ch.h3{color:#FFFFFF;background:#61700F}html.nx.retro .nx-ch.h4{color:#FFFFFF;background:#1E7A4C}html.nx.retro .nx-ch.h5{color:#FFFFFF;background:#0F6660}
-html.nx.retro .nx-l10 i{background:#E0C49A}html.nx.retro .nx-l10 i.h{background:#0F6660}
+/* a star for each hit in the last 10 */
+html.nx.retro .nx-l10{gap:1px}html.nx.retro .nx-l10 i{width:12px;height:12px;border-radius:0;background:#E0C49A;clip-path:polygon(50% 0,64% 33%,100% 37%,73% 61%,81% 97%,50% 78%,19% 97%,27% 61%,0 37%,36% 33%)}html.nx.retro .nx-l10 i.h{background:#0F6660}
+@media(max-width:400px){html.nx.retro .nx-l10{gap:0}html.nx.retro .nx-l10 i{width:9px;height:9px}}
 html.nx.retro :is(.nx-rt>b.fire,.nx-hd>summary b,.heat-c em){color:#A83708}
 html.nx.retro .rt tr.few{color:#74503A}
 html.nx.retro .scrim{background:rgba(58,27,12,.55)}
