@@ -1089,15 +1089,8 @@ function buildBoard(lg,box,dvp,inj,slate,book){
     }
   }
   // Jan 1 2027: a trade. His last box score still says the old team until he plays for the new one (Anthony Davis was on the board
-  // for Washington the day after he went to Golden State). The injury list knows first: when its only entry for that name is on another
-  // team, newer than his last game, he belongs there. Football needs the same position too (two Justin Jeffersons).
-  const moved={}, feedBy={}, boxBy={};
-  for(const v of Object.values(IP)) (feedBy[normName(v.name)]||(feedBy[normName(v.name)]=[])).push(v);
-  for(const pid of Object.keys(logs)){ const k=normName((box.names||{})[pid]); if(k) (boxBy[k]||(boxBy[k]=[])).push(pid); }
-  for(const [k,f] of Object.entries(feedBy)){ const q=boxBy[k]; if(f.length!==1||!q||q.length!==1) continue;
-    const v=f[0], z=logs[q[0]][logs[q[0]].length-1], ps=x=>{ x=(x||'').toUpperCase(); return x==='FB'?'RB':x; };
-    if(!v.teamId||String(v.teamId)===String(z.tid)||!(v.since*1000>Date.parse(z.d.slice(0,4)+'-'+z.d.slice(4,6)+'-'+z.d.slice(6,8)+'T12:00:00Z'))||(FB(lg)&&ps(v.pos)!==ps(z.pos))) continue;
-    moved[q[0]]=String(v.teamId); }
+  // for Washington the day after he went to Golden State). The dashboard compares ESPN's rosters with the box scores (data/moved.json).
+  const moved={}; for(const [pid,m] of Object.entries((S.movedJ&&S.movedJ[lg]&&S.movedJ[lg].players)||{})) if(logs[pid]&&logs[pid][logs[pid].length-1].tid===m.from) moved[pid]=m.to;
   // teammate context (with/without splits, "teammate out tonight", role changes)
   const roleOf=(r,pos)=>FB(lg)?(pos==='QB'?r[2]:r[5]+r[11]):lg==='mlb'?(pos==='SP'?r[9]:r[2]):r[2];                       // minutes / TOI, or touches (QB: completions)
   const keyThr={nba:24,cbb:26,nhl:17,nfl:8,cfb:8,mlb:3.2}[lg];
@@ -2038,13 +2031,13 @@ function rebuild(){
 async function load(){
   $('#upd').textContent='Loading…'; $('#err').innerHTML='';
   const f=n=>soft(getJSON(DATA+n+'.json'));
-  const [slate,nb,nf,cf,inj,lines,picks,kal,dk]=await Promise.all([
-    loadSlate(),box('nba'),box('nfl'),box('cfb'),f('injuries'),f('lines'),f('picks'),soft(getJSON('data/kalshi.json')),soft(getJSON('data/dk.json')),loadCal(),loadTP()]);   // Dec 24 2026: the graded record loads first, so the board never opens on uncorrected chances and false edges
+  const [slate,nb,nf,cf,inj,lines,picks,kal,dk,mvd]=await Promise.all([
+    loadSlate(),box('nba'),box('nfl'),box('cfb'),f('injuries'),f('lines'),f('picks'),soft(getJSON('data/kalshi.json')),soft(getJSON('data/dk.json')),f('moved'),loadCal(),loadTP()]);   // Dec 24 2026: the graded record loads first, so the board never opens on uncorrected chances and false edges
   const errs=[];
   S.slate=slate.length?slate:slateFromLines(lines,inj);
   if(!slate.length) errs.push('ESPN scoreboard didn\'t load, so the slate is built from your line history (no moneylines or live scores).');
   if(!nb.box&&!nf.box) errs.push('Couldn\'t reach the Game Center data feed. Check that the dashboard site is up.');
-  S.picks=picks; S.moves=buildMoves(lines); S.inj=inj;
+  S.picks=picks; S.moves=buildMoves(lines); S.inj=inj; S.movedJ=mvd;
   S.book=kalshiProps(kal); S.kal=kal; if(dk){ const D=dkProps(dk); S.dk=D.by; S.dkP=D.pl; S.dkAt=new Date(dk.updated); }
   $('#tGames').textContent=S.slate.filter(g=>g.state!=='post').length;
   $('#tLines').textContent=Object.keys(S.moves.by).length;
