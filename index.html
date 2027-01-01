@@ -1088,6 +1088,16 @@ function buildBoard(lg,box,dvp,inj,slate,book){
       (logs[r[0]]||(logs[r[0]]=[])).push({gid,d:G.d,tid,opp:T.opp,pos:r[1],r:rr,home:G.h?tid===G.h:null});
     }
   }
+  // Jan 1 2027: a trade. His last box score still says the old team until he plays for the new one (Anthony Davis was on the board
+  // for Washington the day after he went to Golden State). The injury list knows first: when its only entry for that name is on another
+  // team, newer than his last game, he belongs there. Football needs the same position too (two Justin Jeffersons).
+  const moved={}, feedBy={}, boxBy={};
+  for(const v of Object.values(IP)) (feedBy[normName(v.name)]||(feedBy[normName(v.name)]=[])).push(v);
+  for(const pid of Object.keys(logs)){ const k=normName((box.names||{})[pid]); if(k) (boxBy[k]||(boxBy[k]=[])).push(pid); }
+  for(const [k,f] of Object.entries(feedBy)){ const q=boxBy[k]; if(f.length!==1||!q||q.length!==1) continue;
+    const v=f[0], z=logs[q[0]][logs[q[0]].length-1], ps=x=>{ x=(x||'').toUpperCase(); return x==='FB'?'RB':x; };
+    if(!v.teamId||String(v.teamId)===String(z.tid)||!(v.since*1000>Date.parse(z.d.slice(0,4)+'-'+z.d.slice(4,6)+'-'+z.d.slice(6,8)+'T12:00:00Z'))||(FB(lg)&&ps(v.pos)!==ps(z.pos))) continue;
+    moved[q[0]]=String(v.teamId); }
   // teammate context (with/without splits, "teammate out tonight", role changes)
   const roleOf=(r,pos)=>FB(lg)?(pos==='QB'?r[2]:r[5]+r[11]):lg==='mlb'?(pos==='SP'?r[9]:r[2]):r[2];                       // minutes / TOI, or touches (QB: completions)
   const keyThr={nba:24,cbb:26,nhl:17,nfl:8,cfb:8,mlb:3.2}[lg];
@@ -1106,11 +1116,11 @@ function buildBoard(lg,box,dvp,inj,slate,book){
   CTX[lg]={teamG,keyMates,outTonight,names:box.names||{}};
   const tpx=tpIndex(lg,box.games,gids), tpOut={};   // tid -> everyone listed Out/Doubtful (the test projection wants regulars, not just stars)
   if(tpx&&BBL(lg)){ const st={}; for(const v of Object.values(IP)) if(/out|doubt|injured reserve|suspend/i.test(v.status||'')) st[v.teamId+'|'+normName(v.name)]=1;
-    for(const [pid,L] of Object.entries(logs)){ const t=L[L.length-1].tid; if(st[t+'|'+normName((box.names||{})[pid])]) (tpOut[t]||(tpOut[t]=[])).push(pid); } }
+    for(const [pid,L] of Object.entries(logs)){ const t=moved[pid]||L[L.length-1].tid; if(st[t+'|'+normName((box.names||{})[pid])]) (tpOut[t]||(tpOut[t]=[])).push(pid); } }
   const DV=(dvp&&dvp.teams)||{};
   let checked=0;
   for(const [pid,L] of Object.entries(logs)){
-    const last=L[L.length-1], nx=nextFor[last.tid]; if(!nx) continue;
+    const last=L[L.length-1], tid=moved[pid]||last.tid, nx=nextFor[tid]; if(!nx) continue;
     const name=(box.names||{})[pid]; if(!name) continue;
     const lastD=new Date(last.d.slice(0,4)+'-'+last.d.slice(4,6)+'-'+last.d.slice(6,8)+'T12:00:00Z');
     if(now-lastD>({nba:21,cbb:21,nhl:21,mlb:14,nfl:24,cfb:45}[lg])*86400e3) continue;
@@ -1120,17 +1130,17 @@ function buildBoard(lg,box,dvp,inj,slate,book){
     else if(lg==='cbb'){ if(L.length<5||mean(L.slice(-5).map(x=>x.r[2]))<20) continue; }
     else if(lg==='nhl'){ if(L.length<8||mean(L.slice(-5).map(x=>x.r[2]))<(pos==='G'?40:12)) continue; }
     else if(lg==='mlb'){
-      if(pos==='SP'){ const sp=L.filter(x=>x.pos==='SP'); if(sp.length<4||!(nextFor[last.tid]&&nextFor[last.tid].g.probables&&nextFor[last.tid].g.probables.includes(pid))) continue; }
+      if(pos==='SP'){ const sp=L.filter(x=>x.pos==='SP'); if(sp.length<4||!(nx.g.probables&&nx.g.probables.includes(pid))) continue; }
       else if(pos==='RP') continue;
       else if(L.length<10||mean(L.slice(-10).map(x=>x.r[2]))<3) continue; }
     else { if(L.length<4) continue; }
-    const st=injIx[last.tid+'|'+normName(name)]||'';
+    const st=injIx[tid+'|'+normName(name)]||'';
     if(/out|doubtful|injured reserve|suspend|pup/i.test(st)) continue;
     checked++;
     const glog=L.map(x=>({opp:abbr[x.opp]||'',oid:x.opp,d:x.d,home:x.home,gid:x.gid,tid:x.tid}));   // shared by all his props (chart splits)
     const rl=L.filter(x=>x.tid===last.tid).map(x=>roleOf(x.r,pos)), r3=mean(rl.slice(-3)), rS=mean(rl);
-    const role=rl.length>=6&&rS>0&&Math.abs(r3/rS-1)>=.25?{up:r3>rS,r3,rS,unit:FB(lg)?(pos==='QB'?'completions':'touches'):(lg==='nhl'?'min TOI':'min')}:null;
-    const outs=[...((outTonight[last.tid])||[])].filter(x=>x!==pid);
+    const role=!moved[pid]&&rl.length>=6&&rS>0&&Math.abs(r3/rS-1)>=.25?{up:r3>rS,r3,rS,unit:FB(lg)?(pos==='QB'?'completions':'touches'):(lg==='nhl'?'min TOI':'min')}:null;
+    const outs=moved[pid]?[]:[...((outTonight[tid])||[])].filter(x=>x!==pid);
     const mAvg=(DAY(lg))?mean(L.slice(-10).map(x=>x.r[2])):null;                 // minutes (TOI for NHL), for live pace
     const bucket=lg==='mlb'?(pos==='SP'?'SP':'B'):lg==='nhl'?(pos==='G'?'G':pos==='D'?'D':'F'):BBL(lg)?('GFC'.includes(pos[0])?pos[0]:'F'):(pos==='FB'?'RB':pos);
     const od=DV[nx.opp.id]&&DV[nx.opp.id][bucket];
@@ -1160,7 +1170,7 @@ function buildBoard(lg,box,dvp,inj,slate,book){
       if(NBK[lg]&&NBK[lg][M.k]!=null&&USEF[lg]){ const uf=USEF[lg](M.k), mins=LL.map(x=>uf(x.r)), sm=a=>a.reduce((t,v)=>t+v,0), n10=mins.slice(-10);
         if(sm(mins)>0){ use5=mean(mins.slice(-5)); useS=mean(mins); }
         if(sm(mins)>0&&sm(n10)>0){ mu=Math.max((.5*mean(mins.slice(-5))+.5*mean(mins))*(.6*sm(vals)/sm(mins)+.4*sm(vals.slice(-10))/sm(n10))*F,.05); nbk=NBK[lg][M.k]; } }
-      const tmu=tpMu(tpx,M,pos,L.map(x=>x.r),nx.opp.id,last.tid,tpOut[last.tid],logs), tov=tmu==null?null:tpOver(lg,M.k,tmu,line);
+      const tmu=tpMu(tpx,M,pos,L.map(x=>x.r),nx.opp.id,tid,tpOut[tid],logs), tov=tmu==null?null:tpOver(lg,M.k,tmu,line);
       for(const side of (M.overOnly?['over']:['over','under'])){
         const hitF=v=>side==='over'?v>line:v<line;
         const h=vals.map(hitF), l10=h.slice(-10), l5=h.slice(-5);
@@ -1183,9 +1193,9 @@ function buildBoard(lg,box,dvp,inj,slate,book){
         const gap=bk&&line>=3&&Math.abs(line-proj)>.4*line; // market sees a different role than his box scores (injury, trade, depth chart)
         if(gap) score-=15;
         score-=Math.max(0,(price!=null?amToProb(price):p)-.70)*120; // heavy chalk sinks
-        out.push({lg,pid,name,pos:bucket,team:nx.me.abbr||abbr[last.tid],opp:nx.opp.abbr,oppName:nx.opp.name||nx.opp.abbr,oppLogo:nx.opp.logo||'',home:nx.home,game:nx.g,m:M,side,line,book:bk?bk.book:null,dkl:dk?dk.line:null,opened:dk?dk.open:null,alt,dkp,price,fair:probToAm(p),p,pStreak,mp,live,
+        out.push({lg,pid,name,pos:bucket,team:nx.me.abbr||abbr[tid],opp:nx.opp.abbr,oppName:nx.opp.name||nx.opp.abbr,oppLogo:nx.opp.logo||'',home:nx.home,game:nx.g,m:M,side,line,book:bk?bk.book:null,dkl:dk?dk.line:null,opened:dk?dk.open:null,alt,dkp,price,fair:probToAm(p),p,pStreak,mp,live,
           edge:price!=null?p-amToProb(price):null,gap,r10,r5,rs,n:vals.length,streak,score,proj,seasonM,l5M,rank,rankN,inj:st,
-          vals,sd,mu,nbk,tmu,tp:tov==null?null:side==='over'?tov:1-tov,use5,useS,glog,mAvg,oppId:nx.opp.id,tid:last.tid,role,wo:outs.length?withoutFor(lg,pid,last.tid,outs,glog,vals,line,side):null,rungs:kal&&kal.rungs||null,last10:L.slice(-10).map(x=>({v:M.f(x.r),opp:abbr[x.opp]||'',d:x.d})),dots:l10});
+          vals,sd,mu,nbk,tmu,tp:tov==null?null:side==='over'?tov:1-tov,use5,useS,glog,mAvg,oppId:nx.opp.id,tid,role,wo:outs.length?withoutFor(lg,pid,tid,outs,glog,vals,line,side):null,rungs:kal&&kal.rungs||null,last10:L.slice(-10).map(x=>({v:M.f(x.r),opp:abbr[x.opp]||'',d:x.d})),dots:l10});
       }
     }
   }
