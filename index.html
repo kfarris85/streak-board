@@ -284,6 +284,10 @@ section{padding:18px 0 6px}
 .gsheet{position:fixed;inset:0;z-index:50;background:rgba(10,12,16,.55);display:flex;align-items:flex-end;justify-content:center}
 .gsb{background:var(--bg);width:100%;max-width:760px;max-height:92vh;max-height:92dvh;overflow:auto;border-radius:14px 14px 0 0;
   padding:12px max(14px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));overscroll-behavior:contain}
+[data-page]{scroll-margin-top:60vh}   /* #tools, #record: opening one straight from a link used to hide its title under the header */
+html.nx .nx-sw a{min-height:34px!important;display:flex;align-items:center}html.nx .nx-sw .on{display:flex;align-items:center}
+.star{min-width:36px;min-height:36px}
+@media (max-width:799px){main.wrap{padding-top:12px}}
 @media (min-width:800px){ .gsheet{align-items:center} .gsb{border-radius:14px;max-height:86vh} }
 .gsh{position:sticky;top:-12px;background:var(--bg);padding:6px 0 8px;z-index:2;border-bottom:1px solid var(--line)}
 .gsh .t1{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -1643,7 +1647,7 @@ function renderBoard(){
   if(list.slice(0,S.shown).some(p=>p.game.state!=='pre'&&!S.live[p.lg+p.game.id]&&Date.now()-(S.liveTry[p.lg+p.game.id]||0)>60e3)) setTimeout(pollLive,50);
   if(list.length>S.shown) h+=`<div class="more"><button class="btn" id="moreBtn">Show ${Math.min(25,list.length-S.shown)} more players (${list.length-S.shown} left)</button></div>`;
   if(S.gameF){ const g=S.slate.find(x=>x.lg+'|'+x.id===S.gameF);
-    h=`<div class="gfchip"><span>Only ${g?esc(g.away.name+' @ '+g.home.name):'one game'}</span>${g?`<a href="${gcLink(g)}" target="_blank" rel="noopener">Game Center ↗</a>`:''}<button id="gfx" type="button">✕ All games</button></div>`+h; }
+    h=`<div class="gfchip"><span>Only ${g?esc(g.away.name+' @ '+g.home.name):'one game'}</span>${g?`<a href="${wrLink(g)}">War Room ›</a>`:''}<button id="gfx" type="button">✕ All games</button></div>`+h; }
   const c=S.cal, calN=c?`<p class="calnote">Chance is calibrated to ${c.n} graded picks: overs hit ${Math.round(c.over.hit*100)}% when the raw number said ${Math.round(c.over.said*100)}%, unders hit ${Math.round(c.under.hit*100)}% (said ${Math.round(c.under.said*100)}%). ${['over','under'].every(sd=>c[sd].lam===Infinity)?'None of the inputs (raw chance, season, last 10, last 5, streak) has predicted hits better than the side’s own hit rate yet, so that’s the chance shown; ties keep the old order. ':'Inputs that have earned weight: '+['over','under'].map(sd=>sd+' '+(c[sd].lam===Infinity?'none':c[sd].w.filter(w=>Math.abs(w.per_sd)>.005).map(w=>w.f).join(', '))).join('; ')+'. '}On priced props the chance stays within 10% of the way from the market’s number: over thousands of graded props the market has been the best guess. Refit every load.</p>`:'';
   out.innerHTML=calN+heatersH(key)+h;
 }
@@ -1653,7 +1657,7 @@ S.gs=null; S.gsAll=false; S.gsOpen=null;
 if(QS.get('game')) S.gameF=QS.get('game');
 if(QS.get('q')){ S.q=QS.get('q'); setTimeout(()=>{ const el=$('#q'); if(el) el.value=S.q; },0); }   // ?q=<name>: the Game Center's player page links here   // ?game=<lg>|<ESPN id>: one game's props (linked from the Game Center cards)
 const GC_URL='https://kfarris85.github.io/dashboard/';
-const gcLink=g=>`${GC_URL}?lg=${g.lg}&g=${g.id}&d=${ymd(g.date)}`;
+const gcLink=g=>`${GC_URL}?lg=${g.lg}&g=${g.id}&d=${ymd(g.date)}`, wrLink=g=>`${GC_URL}#/war/${g.lg}/${g.id}`;   // the game's details card, and its War Room page; both open in this tab, so Back returns here
 function openGame(k){ S.gs=k; S.gsOpen=null; renderGS(); $('#gsheet').hidden=false; document.documentElement.style.overflow='hidden'; $('#gsheet .gsb').scrollTop=0; pollLive(); }
 function closeGame(){ S.gs=null; $('#gsheet').hidden=true; document.documentElement.style.overflow=''; }
 function renderGS(){
@@ -1666,7 +1670,7 @@ function renderGS(){
   let h=`<div class="gsh"><div class="t1"><h3>${esc(g.away.name)} @ ${esc(g.home.name)}</h3><button class="x" id="gsx" type="button" aria-label="Close">✕</button></div>
     <div class="sub">${LGS[g.lg].label} · ${when}${g.state!=='pre'?` · ${esc(g.away.abbr)} ${esc(g.away.score)}–${esc(g.home.abbr)} ${esc(g.home.score)}`:''}${fav?` · ${esc(fav)}`:''}${o.total!=null?` · O/U ${o.total}`:''}</div>
  ${gcPickH(g,pk)}
-    <div class="ctl"><button class="chip" data-gsall="0" aria-pressed="${!S.gsAll}">70%+ L10</button><button class="chip" data-gsall="1" aria-pressed="${S.gsAll}">All props (${all.length})</button><button class="chip" id="gsBoard" type="button">Open on Board ›</button><a class="chip" href="${gcLink(g)}" target="_blank" rel="noopener">Game Center ↗</a></div></div>`;
+    <div class="ctl"><button class="chip" data-gsall="0" aria-pressed="${!S.gsAll}">70%+ L10</button><button class="chip" data-gsall="1" aria-pressed="${S.gsAll}">All props (${all.length})</button>${all.length?'<button class="chip" id="gsBoard" type="button">Open on Board ›</button>':''}<a class="chip" href="${wrLink(g)}">War Room ›</a><a class="chip" href="${gcLink(g)}">Game Center ›</a></div></div>`;
   if(!ps.length) h+=`<div class="board empty" style="margin-top:12px">${all.length?'No props at 70%+ — tap “All props”.':'No player props for this game (players need enough games and minutes to qualify).'}</div>`;
   for(const side of ['away','home']){
     const T=g[side], mine=ps.filter(p=>p.home===(side==='home'));
@@ -1687,12 +1691,12 @@ function renderGS(){
 
 /* the Game Center's pick for this game, at the top of the game sheet */
 function gcPickH(g,pk){
-  if(!pk) return `<div class="gcpk none">No Game Center pick for this game. <a href="${gcLink(g)}" target="_blank" rel="noopener">Game Center ↗</a></div>`;
+  if(!pk) return `<div class="gcpk none">No Game Center pick for this game. <a href="${gcLink(g)}">Game Center ›</a></div>`;
   const bits=[];
   bits.push(`<div><span>Pick</span><b>${esc(pk.pick||'')}${pk.best?' ★':''}</b>${pk.win?`<small>${pk.win}% to win</small>`:''}</div>`);
   if(pk.spreadPick) bits.push(`<div><span>Spread</span><b>${esc(pk.spreadPick)}</b>${pk.cover?`<small>${pk.cover}% cover</small>`:''}</div>`);
   if(pk.lean&&pk.total) bits.push(`<div><span>Total</span><b>${esc(pk.lean)} ${esc(pk.total)}</b>${pk.fTotal?`<small>model ${(+pk.fTotal).toFixed(1)}</small>`:''}</div>`);
-  return `<div class="gcpk"><div class="gcpk-h"><b>Game Center pick</b><a href="${gcLink(g)}" target="_blank" rel="noopener">Open game ↗</a></div><div class="gcpk-g">${bits.join('')}</div>${pk.why?`<p class="gcpk-w">${esc(String(pk.why).length>170?String(pk.why).slice(0,167)+'…':pk.why)}</p>`:''}</div>`;
+  return `<div class="gcpk"><div class="gcpk-h"><b>Game Center pick</b><a href="${gcLink(g)}">Open game ›</a></div><div class="gcpk-g">${bits.join('')}</div>${pk.why?`<p class="gcpk-w">${esc(String(pk.why).length>170?String(pk.why).slice(0,167)+'…':pk.why)}</p>`:''}</div>`;
 }
 
 /* ---------------- Value: Kalshi-priced props sorted by edge ---------------- */
@@ -2013,8 +2017,8 @@ document.addEventListener('click',e=>{
   if(t.dataset.gs){ openGame(t.dataset.gs); return; }
   if(t.id==='gsx'){ closeGame(); return; }
   if(t.dataset.gsall){ S.gsAll=t.dataset.gsall==='1'; renderGS(); return; }
-  if(t.id==='gsBoard'){ S.gameF=S.gs; S.shown=25; closeGame(); location.hash='#board'; renderBoard(); scrollTo(0,0); return; }
-  if(t.id==='gfx'){ S.gameF=null; S.shown=25; renderBoard(); return; }
+  if(t.id==='gsBoard'){ S.gameF=S.gs; S.shown=25; closeGame(); goBoard(); renderBoard(); return; }
+  if(t.id==='gfx'){ S.gameF=null; { const u=new URL(location.href); if(u.searchParams.has('game')){ u.searchParams.delete('game'); history.replaceState(history.state,'',u); } } S.shown=25; renderBoard(); return; }
   if(t.dataset.gk){ S.gsOpen=S.gsOpen===t.dataset.gk?null:t.dataset.gk; renderGS(); return; }
   if(t.dataset.unstar){ gcTwinDel(S.my.find(x=>x.k===t.dataset.unstar)); S.my=S.my.filter(x=>x.k!==t.dataset.unstar); saveMy(); renderMy(); return; }
   if(t.id==='myClear'){ S.my=S.my.filter(x=>!x.res); saveMy(); renderMy(); return; }
@@ -2091,11 +2095,19 @@ async function load(){
   if(later.length){ await Promise.all(later.map(box)); rebuild(); }
 }
 // Board and Slate are separate pages (#board / #slate), so the slate isn't buried under the board.
+let curPg='', goTop=false; const pgY={};
+addEventListener('scroll',()=>{ if(!document.querySelector('main [data-page]:not([hidden])')||document.body.classList.contains('drawer')) return; pgY[curPg]=scrollY; },{passive:true});
+function goBoard(){ goTop=true; const h=location.hash; if(h&&h!=='#board'){ if((history.state||{}).ov) location.replace('#board'); else location.hash='#board'; } else { goTop=false; for(const t of [0,120]) setTimeout(()=>scrollTo(0,0),t); } }
+/* Jan 1 2027: a page picked from a link opens at its top; Back returns to where you were on the page before. Tapping the page you're on goes to its top. */
+document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(!a) return; const h=a.getAttribute('href'), same=h===location.hash||(h==='#board'&&!location.hash);
+  if(same&&!(history.state||{}).ov){ e.preventDefault(); scrollTo(0,0); } else goTop=!same; if(same) for(const t of [60,160]) setTimeout(()=>scrollTo(0,0),t); },true);
 function route(){
   const pg={'#slate':'slate','#record':'record','#picks':'picks','#value':'value','#tools':'tools'}[location.hash]||'board';
   document.querySelectorAll('[data-page]').forEach(el=>el.hidden=el.dataset.page!==pg);
   document.querySelectorAll('[data-nav]').forEach(a=>{ if(a.dataset.nav===pg) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
-  document.title={slate:'The Slate · Streak Board',record:'Track Record · Streak Board',picks:'My Picks · Streak Board'}[pg]||'Streak Board';
+  const mb=document.querySelector('#nxbb [data-nxmenu]'); if(mb){ if(/value|tools|record/.test(pg)) mb.setAttribute('aria-current','page'); else mb.removeAttribute('aria-current'); }   // pages only the menu has
+  curPg=pg;
+  document.title={slate:'The Slate · Streak Board',record:'Track Record · Streak Board',picks:'My Picks · Streak Board',value:'Value · Streak Board',tools:'Tools · Streak Board'}[pg]||'Streak Board';
   if(pg==='picks'){ renderMy(); pollLive(); }
   if(pg==='value') renderValue();
   if(pg==='tools') renderTools();
@@ -2139,7 +2151,7 @@ function nxSports(){
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-nxoff],[data-nxon],[data-nxlg],[data-nxmenu]'); if(!t) return;
   if(t.dataset.nxoff||t.dataset.nxon){ try{ localStorage.setItem('mgc_nx',t.dataset.nxon?'1':'0'); }catch(_){} location.replace(location.pathname+'?new='+(t.dataset.nxon?'1':'0')+location.hash); return; }
-  if(t.dataset.nxlg){ S.lg=t.dataset.nxlg; store.set('lg',S.lg); S.shown=25; S.gameF=null; document.body.classList.remove('drawer'); if(location.hash&&location.hash!=='#board'){ if((history.state||{}).ov) location.replace('#board'); else location.hash='#board'; } renderControls(); renderBoard(); return; }
+  if(t.dataset.nxlg){ S.lg=t.dataset.nxlg; store.set('lg',S.lg); S.shown=25; S.gameF=null; document.body.classList.remove('drawer'); goBoard(); renderControls(); renderBoard(); return; }
   if(t.dataset.nxmenu){ document.body.classList.toggle('drawer'); return; }
 });
 /* featured props + Game Center games that match the search, above the board */
@@ -2233,11 +2245,12 @@ function nxBoard(){
   $('#cnt').textContent=`${groups.length} players · ${flat.length} of ${S.props.length} props match`;
   if(!S.props.length){ out.innerHTML=`<div class="board empty">No games ahead with box-score data yet. The board fills in once tonight's games are on ESPN's schedule.</div>`; return; }
   let h='';
-  if(S.gameF){ const g=S.slate.find(x=>x.lg+'|'+x.id===S.gameF); h+=`<div class="gfchip"><span>Only ${g?esc(g.away.name+' @ '+g.home.name):'one game'}</span>${g?`<a href="${gcLink(g)}" target="_blank" rel="noopener">Game Center ↗</a>`:''}<button id="gfx" type="button">✕ All games</button></div>`; }
+  if(S.gameF){ const g=S.slate.find(x=>x.lg+'|'+x.id===S.gameF); h+=`<div class="gfchip"><span>Only ${g?esc(g.away.name+' @ '+g.home.name):'one game'}</span>${g?`<a href="${wrLink(g)}">War Room ›</a>`:''}<button id="gfx" type="button">✕ All games</button></div>`; }
   if(S.src==='dk'&&!S.q&&!S.gameF) h+='<div class="nx-est"><b>Not on Kalshi, so not on Coinbase.</b> DraftKings hangs these lines and Kalshi doesn’t. Good for research; they don’t count in the record.</div>';
   if(S.src==='est'&&!S.q&&!S.gameF) h+='<div class="nx-est"><b>Not real betting lines.</b> No sportsbook we read lists these props, so the board set each number at about the player’s own average. Good for spotting form; there’s no price to bet.</div>';
   if(!list.length){ const inL=p=>S.lg==='all'?inAll(p):p.lg===S.lg, nK=k=>S.props.filter(p=>srcOf(p)===k&&inL(p)).length, nR=nK(S.src), nD=nK('dk'), nE=nK('est'), nx2=S.src==='real'&&nD?'dk':'est', nN=nx2==='dk'?nD:nE;
     out.innerHTML=h+(S.src!=='est'&&!nR&&nN&&!S.q&&!S.gameF?`<div class="board empty">No ${S.src==='dk'?'DraftKings-only':'Kalshi'} props for ${S.lg==='all'?'these games':esc(LGS[S.lg].label)} right now.<br><button class="btn" type="button" data-src="${nx2}" style="margin-top:10px">See ${nN} ${nx2==='dk'?'DraftKings-only':'estimated'} props</button></div>`
+      :S.gameF&&!S.props.some(p=>p.lg+'|'+p.game.id===S.gameF)?`<div class="board empty">No player props for this game. Props cover games that haven’t finished, with players who have enough games and minutes to qualify.</div>`
       :`<div class="board empty">Nothing clears these filters. Try a lower hit rate or streak in Filters.</div>`); return; }
   let shown;
   if(!byGame()){
@@ -2339,7 +2352,7 @@ if(NX){
   renderSlate=function(){ nxSlate(); };   // Dec 13: design B
   addEventListener('hashchange',()=>setTimeout(nxSports,0));
 }
-addEventListener('hashchange',()=>{ route(); scrollTo(0,0); });
+addEventListener('hashchange',()=>{ const top=goTop; goTop=false; route(); const y=top?0:pgY[curPg]||0; scrollTo(0,y); if(!top) for(const t of [30,150]) setTimeout(()=>scrollTo(0,y),t); });
 route();
 load();
 let hiddenAt=0;
@@ -2366,10 +2379,10 @@ if('serviceWorker' in navigator&&location.protocol==='https:') navigator.service
 const NAMES={board:"Today's board",slate:'Slate',picks:'My Picks',value:'Value',tools:'Tools',record:'Record'};
 function pgN(){ const a=document.querySelector('.side a[aria-current]'); document.getElementById('pgName').textContent=a?NAMES[a.dataset.nav]||'':''; document.getElementById('upd2').textContent=document.getElementById('upd').innerHTML.replace(/<br\s*\/?>/g,' · ').replace(/<[^>]+>/g,''); }
 addEventListener('hashchange',()=>setTimeout(pgN,0)); setInterval(pgN,2000); setTimeout(pgN,50);
-/* Jan 1 2027: the phone's Back button closes an open menu instead of leaving the page (same idea as the dashboard's ovPush) */
-{ const dr=()=>document.body.classList.contains('drawer'), ov=()=>(history.state||{}).ov; let was=false, pop=false;
-  new MutationObserver(()=>{ const on=dr(); if(on===was) return; was=on; if(on){ if(!ov()) history.pushState({ov:1},''); } else setTimeout(()=>{ if(ov()&&!dr()){ pop=true; history.back(); } },0); }).observe(document.body,{attributes:true,attributeFilter:['class']});
-  addEventListener('popstate',()=>{ if(pop){ pop=false; return; } if(dr()){ was=false; document.body.classList.remove('drawer'); } else if(ov()) history.replaceState(null,''); });
+/* Jan 1 2027: the phone's Back button closes an open menu or game sheet instead of leaving the page (same idea as the dashboard's ovPush) */
+{ const gs=document.getElementById('gsheet'), dr=()=>document.body.classList.contains('drawer')||!gs.hidden, ov=()=>(history.state||{}).ov; let was=false, pop=false;
+  const mo=new MutationObserver(()=>{ const on=dr(); if(on===was) return; was=on; if(on){ if(!ov()) history.pushState({ov:1},''); } else setTimeout(()=>{ if(ov()&&!dr()){ pop=true; history.back(); } },0); }); mo.observe(document.body,{attributes:true,attributeFilter:['class']}); mo.observe(gs,{attributes:true,attributeFilter:['hidden']});
+  addEventListener('popstate',()=>{ if(pop){ pop=false; return; } if(dr()){ was=false; document.body.classList.remove('drawer'); if(!gs.hidden) closeGame(); } else if(ov()) history.replaceState(null,''); });
   if(ov()) history.replaceState(null,'');
   document.addEventListener('click',e=>{ const a=e.target.closest('#side a[href^="#"]'); if(a&&ov()){ e.preventDefault(); location.replace(a.getAttribute('href')); } },true); }
 document.getElementById('hb').onclick=()=>document.body.classList.add('drawer');
