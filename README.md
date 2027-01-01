@@ -17,3 +17,4 @@ Live: https://kfarris85.github.io/streak-board/
 Statistical info, not betting advice.
 - Dark only since Dec 24 2026. Job failures email the owner through a GitHub issue (scripts/notify.py).
 - **Retro look** (Dec 31, 2026; black-border trading cards): a switch in the menu, shared with the dashboard and War Room (`mgc_retro`). Colors are under `html.nx.retro`.
+- **By game** (Jan 1, 2027; the owner picked the mockup): the board groups players under a banner in both teams' colors (ESPN's `color`), live games first, then by start time, the best five per game in the chosen sort. Boxes = last 10 games (bright = easy, dark = close: within half a point or a third of the line, slate = missed). Tap a row for the 15-game chart, matchup and price check; "Splits, averages and why" holds the full detail. **One list** is the straight list across games. Code: `nxBoard`, `nxRow`, `gmBanner`, `sr*`.
