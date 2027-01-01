@@ -591,19 +591,26 @@ span.mo-flip,b.mo-flip,em.mo-flip{display:inline-block}
 .mkt-g span,.mkt-g small{font-size:12px;line-height:1.35;color:var(--muted)}.mkt-g b{font:700 16px/1.15 var(--f-mono)}
 .mkt-v{font-size:13px;margin-top:7px;color:var(--ink)}
 .bx em{display:block;font-style:normal;margin-top:1px}
-/* Dec 31 2026: Retro look (orange soda), shared switch with the dashboard and War Room */
-html.nx.retro{--bg:#FFDDA6;--panel:#FFF8EA;--panel2:#FFEBC8;--ink:#3A1B0C;--muted:#74503A;--line:#E3BC85;--accent:#A83708;--accent-soft:#FFDDBB;--good:#0F6660;--good-soft:#CFE9E0;--bad:#B01F2E;--bad-soft:#FBD8CE;--warn:#8A4B00;--warn-soft:#FFE0A3;--purple:#5E3A9E;--purple-soft:#EADDF5;--live:#C01A2C;--home:#1F5688;--away:#7E4E22;--nx-side:#B53F0A;--nx-hi:#FFEBC8;--nx-hiink:#A83708;--nx-feat:#FFF1D2;--nx-featline:#E3BC85;--nx-sky:#1F5688;--nx-on:#FFFFFF;--f-display:"Barlow Semi Condensed","Inter Tight",system-ui,sans-serif;--f-body:"Barlow Semi Condensed","Inter",system-ui,sans-serif;--f-mono:"Barlow Semi Condensed",ui-monospace,monospace;--f-re:Caprasimo,Georgia,serif;color-scheme:light;font-synthesis:none}
-html.nx.retro :is(.bar,#side,.nxbb){--bg:#8F2F05;--panel:#9C3506;--panel2:#9C3506;--ink:#FFFFFF;--muted:#FFEBD6;--line:#D4703A;--accent:#FFE08A;--accent-soft:#8F2F05;--good:#C9F2D9;--good-soft:#7E2903;--live:#FFFFFF;--home:#FFE9BF;--nx-hi:#FFFFFF;--nx-hiink:#9C3506;--nx-sky:#FFE08A;--nx-on:#3A1B0C;color:var(--ink)}
-html.nx.retro :is(.brand h1,.nx-brand,.hero h2,.nx-sh h2,.panel>h2,.panel>h3){font-family:var(--f-re);font-weight:400;letter-spacing:0}
-html.nx.retro .nx-sw .on{color:#9C3506}
-html.nx.retro .nx-sort button[aria-pressed="true"]{color:#FFFFFF}
-html.nx.retro .nx-ch.h0{color:#FFFFFF;background:#B01F2E}html.nx.retro .nx-ch.h1{color:#FFFFFF;background:#B3470A}html.nx.retro .nx-ch.h2{color:#3A1B0C;background:#F5BE4B}html.nx.retro .nx-ch.h3{color:#FFFFFF;background:#61700F}html.nx.retro .nx-ch.h4{color:#FFFFFF;background:#1E7A4C}html.nx.retro .nx-ch.h5{color:#FFFFFF;background:#0F6660}
-/* a star for each hit in the last 10 */
-html.nx.retro .nx-l10{gap:1px}html.nx.retro .nx-l10 i{width:12px;height:12px;border-radius:0;background:#E0C49A;clip-path:polygon(50% 0,64% 33%,100% 37%,73% 61%,81% 97%,50% 78%,19% 97%,27% 61%,0 37%,36% 33%)}html.nx.retro .nx-l10 i.h{background:#0F6660}
-@media(max-width:400px){html.nx.retro .nx-l10{gap:0}html.nx.retro .nx-l10 i{width:9px;height:9px}}
-html.nx.retro :is(.nx-rt>b.fire,.nx-hd>summary b,.heat-c em){color:#A83708}
-html.nx.retro .rt tr.few{color:#74503A}
-html.nx.retro .scrim{background:rgba(58,27,12,.55)}
+/* Dec 31 2026: Retro look (black-border trading cards), shared switch with the dashboard and War Room */
+html.nx.retro{--bg:#211915;--panel:#0B0908;--panel2:#1B130E;--ink:#F6EBCB;--muted:#CDBE9C;--line:#5A4A3B;--accent:#FFC93C;--accent-soft:#3D2F0F;--good:#6FD3B4;--good-soft:#12362E;--bad:#FF8F78;--bad-soft:#45180F;--warn:#FFC93C;--warn-soft:#3D2F0F;--purple:#B7A6FF;--purple-soft:#2A2148;--live:#FF7A5C;--home:#5CC9BF;--away:#E0A465;--nx-side:#0B0908;--nx-hi:#FFC93C;--nx-hiink:#23170F;--nx-feat:#1B130E;--nx-featline:#5A4A3B;--nx-sky:#5CC9BF;--nx-on:#23170F;--f-display:"Barlow Semi Condensed","Inter Tight",system-ui,sans-serif;--f-body:"Barlow Semi Condensed","Inter",system-ui,sans-serif;--f-mono:"Barlow Semi Condensed",ui-monospace,monospace;--f-re:Caprasimo,Georgia,serif;color-scheme:dark;font-synthesis:none}
+html.nx.retro :is(.bar h1,.bar h1 span,.brand,.hero h1,.hero h2,.hero .h,h2,.brand h1,.nx-brand,.hero h2,.nx-sh h2,.sh h3,.panel>h2,.panel>h3){font-family:var(--f-re);font-weight:400;letter-spacing:0;color:#FFC93C;text-transform:lowercase}
+html.nx.retro :is(.nxbb,#side) [aria-current]:is([aria-current="true"],[aria-current="page"]),html.nx.retro .nx-sw .on{background:#FFC93C;color:#23170F}
+html.nx.retro .nx-sort button[aria-pressed="true"]{color:#23170F}
+html.nx.retro .nx-ch.h0{color:#FFFFFF;background:#C93420}html.nx.retro .nx-ch.h1{color:#FFFFFF;background:#B3470A}html.nx.retro .nx-ch.h2{color:#23170F;background:#FFC93C}html.nx.retro .nx-ch.h3{color:#FFFFFF;background:#61700F}html.nx.retro .nx-ch.h4{color:#FFFFFF;background:#1B7F79}html.nx.retro .nx-ch.h5{color:#FFFFFF;background:#0B6B4A}
+html.nx.retro :is(.panel,.nx-hd){border:2px solid #F6EBCB;border-radius:12px}
+/* every player is a card; the streak is the big number */
+html.nx.retro .nx-list{display:grid;gap:10px;background:none;border:0;border-radius:0;overflow:visible}
+html.nx.retro .nx-row,html.nx.retro .nx-list>.nx-row:first-child{background:#0B0908;border:2px solid #F6EBCB;border-radius:12px}
+html.nx.retro .nx-list>.nx-row.open{border-radius:12px 12px 0 0;border-bottom:0}html.nx.retro .nx-row.open+.nx-open{margin-top:-10px;background:#0B0908;border:2px solid #F6EBCB;border-top:1px solid #5A4A3B;border-radius:0 0 12px 12px}
+html.nx.retro .nx-rt>b{padding:3px 9px 4px;border-radius:6px;background:#1B7F79;color:#FFFFFF;font:400 15px/1.1 var(--f-re);animation:none}html.nx.retro .nx-row:nth-child(3n+2) .nx-rt>b{background:#8A5E08}html.nx.retro .nx-row:nth-child(3n) .nx-rt>b{background:#3B2A91}html.nx.retro .nx-rt>b.fire{background:#C93420!important}
+html.nx.retro .nx-l10 i{background:#3F3227}html.nx.retro .nx-l10 i.h{background:#FFC93C}
+html.nx.retro :is(.nx-hd>summary b,.heat-c em){color:#FF8A5C}
+html.nx.retro .scrim{background:rgba(0,0,0,.66)}
+.rb{display:none}
+html.nx.retro .rb{display:block;width:100%;margin:0 0 10px;padding:12px;background:#0B0908;border:2px solid #F6EBCB;border-radius:12px;color:#F6EBCB;font:600 16px/1.25 var(--f-body);text-align:left;cursor:pointer}
+.rb-n{display:block;font:400 clamp(25px,7.6vw,34px)/1.05 var(--f-re);color:#FF8A4C;text-transform:lowercase}
+.rb-p{display:flex;align-items:center;justify-content:center;gap:14px;height:140px;margin:9px 0;border-radius:8px;background:repeating-conic-gradient(from 5deg at 50% 50%,#C93420 0 10deg,#E4572B 10deg 20deg);color:#FFFFFF;font-weight:800;font-size:23px;line-height:1.05}.rb-p b{font:400 118px/1 var(--f-re);color:#FFE9B0}
+.rb-f{display:flex;justify-content:space-between;gap:10px}.rb-f b{flex:none;color:#FFC93C}
 /* Keep screen on */
 .nx-tg{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:42px;margin-top:10px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:600 13.5px var(--f-body);cursor:pointer;flex:none}.nx-tg .ms{font:700 12px var(--f-mono);color:var(--muted)}.nx-tg[aria-pressed="true"] .ms{color:var(--good)}
 .nx-gl i{opacity:1}
@@ -711,12 +718,12 @@ html.nx.retro .scrim{background:rgba(58,27,12,.55)}
 
 <script>
 'use strict';
-/* Dec 31 2026 (the owner): Retro look (orange soda sticker album). Off until switched on, remembered on this device, and shared by the dashboard, War Room
+/* Dec 31 2026 (the owner): Retro look (black-border trading cards). Off until switched on, remembered on this device, and shared by the dashboard, War Room
    and Streak Board (same address, so the same 'mgc_retro' setting; `Retro` in each site's code, keep the three alike). Colors are under html.retro in the styles. */
 const Retro=(()=>{
   const K='mgc_retro', H=document.documentElement, tc=document.querySelector('meta[name="theme-color"]'), dark=tc&&tc.content; let mem=null;
   const on=()=>{ if(mem!==null) return mem; try{ return localStorage.getItem(K)==='1'; }catch(e){ return false; } }, label=()=>on()?'On':'Off';
-  function apply(){ const r=on()&&true; H.classList.toggle('retro',r); if(tc) tc.content=r?'#B53F0A':dark;
+  function apply(){ const r=on()&&true; H.classList.toggle('retro',r); if(tc) tc.content=r?'#0B0908':dark;
     if(r&&!document.getElementById('retroFont')){ const l=document.createElement('link'); l.id='retroFont'; l.rel='stylesheet'; l.href='https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700;800&family=Caprasimo&display=swap'; document.head.appendChild(l); }
     document.querySelectorAll('[data-retro]').forEach(b=>{ b.setAttribute('aria-pressed',String(on())); const t=b.querySelector('.ms'); if(t) t.textContent=label(); }); }
   document.addEventListener('click',e=>{ if(!(e.target.closest&&e.target.closest('[data-retro]'))) return; const v=!on(); try{ localStorage.setItem(K,v?'1':'0'); mem=null; }catch(_){ mem=v; } apply(); });
@@ -2164,7 +2171,9 @@ function nxBoard(){
   if(list.length>S.shown) h+=`<div class="more"><button class="btn" id="moreBtn">Show ${Math.min(25,list.length-S.shown)} more players (${list.length-S.shown} left)</button></div>`;
   h+=S.src==='est'?'':`<p class="nx-foot">Color = the chance it hits, red → green. Bars = his last 10 games against tonight's line (green = cleared it). Test = the new projection's chance, being graded; it counts only where the Record page says proven. Tap a prop for the price check.</p>`;
   if(shown.some(p=>p.game.state!=='pre'&&!S.live[p.lg+p.game.id]&&Date.now()-(S.liveTry[p.lg+p.game.id]||0)>60e3)) setTimeout(pollLive,50);
-  out.innerHTML=(S.gameF||S.q?'':heatersNX())+h;
+  const top=S.gameF||S.q||S.src==='est'?null:list.filter(p=>p.game.state==='pre').sort((a,b)=>b.streak-a.streak||b.pStreak-a.pStreak)[0];   // shown with the Retro look only (CSS)
+  const post=top&&top.streak>=3?`<button class="rb" type="button" data-heat="${esc(nxKey(top))}" data-hn="${esc(top.name)}"><span class="rb-n">${esc(top.name)}</span><span class="rb-p"><b>${top.streak}</b><span>straight<br>games</span></span><span class="rb-f"><span>${esc(top.team)}, ${top.side==='over'?'over':'under'} ${top.line} ${esc(top.m.lb)}</span><b>${pct(top.pStreak)} chance</b></span></button>`:'';
+  out.innerHTML=post+(S.gameF||S.q?'':heatersNX())+h;
 }
 function heatersNX(){ const x=heatersH(nxKey); if(!x) return ''; const n=(x.match(/class="heat-c"/g)||[]).length; return `<details class="nx-hd"><summary><b>Heaters</b><span>${n} under${n===1?'':'s'} on ${FIRE_N}+ straight</span></summary>${x}</details>`; }
 function nxHead(){

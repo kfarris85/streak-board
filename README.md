@@ -16,4 +16,4 @@ Live: https://kfarris85.github.io/streak-board/
 
 Statistical info, not betting advice.
 - Dark only since Dec 24 2026. Job failures email the owner through a GitHub issue (scripts/notify.py).
-- **Retro look** (Dec 31, 2026): a switch in the menu, shared with the dashboard and War Room (`mgc_retro`). Colors are under `html.nx.retro`.
+- **Retro look** (Dec 31, 2026; black-border trading cards): a switch in the menu, shared with the dashboard and War Room (`mgc_retro`). Colors are under `html.nx.retro`.
